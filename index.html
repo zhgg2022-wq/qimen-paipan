@@ -1,137 +1,876 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="dark">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>阴盘奇门 · 排盘与交互解盘系统</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 农历与精确节气四柱库 (带离线降级支持) -->
-  <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f1012" />
+  <title>阴盘奇门 · 排盘与交互解盘</title>
   <style>
     :root {
       color-scheme: dark;
+      --bg-page: #0f1012;
+      --bg-card: #18191d;
+      --bg-cell: #1c1d23;
+      --bg-inner: #121318;
+      --bg-btn: #22242b;
+      --border: #262830;
+      --border-strong: #353844;
+      --text: #e5e7eb;
+      --text-sub: #a1a1aa;
+      --text-dim: #71717a;
+      --blue: #3b82f6;
+      --indigo: #818cf8;
+      --sky: #38bdf8;
+      --amber: #f59e0b;
+      --purple: #c084fc;
+      --rose: #fb7185;
+      --emerald: #34d399;
+      --violet: #a78bfa;
+      --cyan: #22d3ee;
     }
-    body {
-      background-color: #0f1012;
-      color: #e5e7eb;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-page);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      font-size: 13px;
+      line-height: 1.38;
       -webkit-font-smoothing: antialiased;
     }
+
+    .hidden { display: none !important; }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
     /* 自定义深色滚动条 */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #141519; }
+    ::-webkit-scrollbar-thumb { background: #2e313b; border-radius: 999px; }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      width: max-content;
+      max-width: calc(100vw - 24px);
     }
-    ::-webkit-scrollbar-track {
-      background: #141519;
+    .toast-item {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid #3f4454;
+      background: rgba(28, 30, 38, 0.96);
+      color: #f4f4f5;
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      text-align: center;
+      white-space: nowrap;
+      transition: opacity 0.25s ease, transform 0.25s ease;
     }
-    ::-webkit-scrollbar-thumb {
-      background: #2e313b;
-      border-radius: 9999px;
+    .toast-item.success { border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; background: rgba(6, 44, 34, 0.96); }
+    .toast-item.error { border-color: rgba(251, 113, 133, 0.5); color: #fecdd3; background: rgba(60, 14, 24, 0.96); }
+
+    /* 主容器 */
+    .app-wrap {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 8px 10px calc(70px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #434756;
+
+    /* 顶部紧凑导航栏 */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(15, 16, 18, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px;
     }
-    /* 竖排方位字 */
-    .writing-vertical {
-      writing-mode: vertical-rl;
-      letter-spacing: 0.25em;
+    .top-bar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
-    /* 九宫格卡片选中与追踪光效 */
-    .palace-card {
-      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
     }
-    .palace-selected {
-      background: linear-gradient(180deg, rgba(37, 56, 98, 0.58) 0%, rgba(24, 33, 56, 0.65) 100%) !important;
-      border-color: #5b8def !important;
-      box-shadow: 0 0 0 1px rgba(91, 141, 239, 0.35), 0 8px 24px -8px rgba(37, 99, 235, 0.35);
+    .brand-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
     }
-    .palace-past {
-      border-color: #38bdf8 !important;
-      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.28);
+    .dun-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.18);
+      color: #c7d2fe;
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      font-weight: 500;
+      white-space: nowrap;
     }
-    .palace-future {
-      border-color: #eab308 !important;
-      box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.28);
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
-    .palace-near-void {
-      border-color: #34d399 !important;
-      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.3);
-    }
-    .palace-far-void {
-      border-color: #a78bfa !important;
-      box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.3);
-    }
-    .palace-dimmed {
-      opacity: 0.35;
-      filter: saturate(0.55);
-    }
-    /* 细微入场动画 */
-    @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-slide {
-      animation: fadeSlide 0.22s ease-out;
-    }
-    /* DateTime input 深色适配 */
-    input[type="datetime-local"]::-webkit-calendar-picker-indicator {
-      filter: invert(0.8);
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-btn);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:active { opacity: 0.78; }
+    .btn-blue { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .btn-blue:hover { background: #3b82f6; }
+    .btn-light { background: #f4f4f5; border-color: #f4f4f5; color: #18181b; font-weight: 600; }
+    .btn-sm { padding: 4px 8px; font-size: 11.5px; border-radius: 8px; }
+    .count-pill {
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #3f3f46;
+      color: #e4e4e7;
+      font-size: 10px;
+      line-height: 15px;
+    }
+
+    /* 桌面端展开的参数卡片 (手机端收纳进底部「起局」弹窗，保持首屏清爽) */
+    .desktop-form-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: none;
+    }
+    .question-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    .question-text {
+      font-size: 12px;
+      color: #e4e4e7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+    }
+    .question-tag {
+      font-size: 10.5px;
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+
+    /* 紧凑元数据条 (手机 4柱独立宽格零截断，桌面 8x1) */
+    .meta-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .meta-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 4px 5.5px;
+      min-width: 0;
+    }
+    .meta-item.meta-span-2 {
+      grid-column: span 2;
+    }
+    .meta-lbl {
+      font-size: 9px;
+      color: var(--text-dim);
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .meta-val {
+      font-size: 10.5px;
+      color: #f4f4f5;
+      font-weight: 500;
+      margin-top: 1.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 视角与推演单行控制条 */
+    .ctrl-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 5px 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .ctrl-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+    }
+    .pill-btn {
+      border: 1px solid #2b2e38;
+      background: var(--bg-inner);
+      color: var(--text-sub);
+      border-radius: 999px;
+      padding: 3.5px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .pill-btn.f-active {
+      background: rgba(37, 99, 235, 0.25);
+      border-color: #3b82f6;
+      color: #bfdbfe;
+    }
+    .pill-btn.t-active {
+      background: rgba(99, 102, 241, 0.25);
+      border-color: #818cf8;
+      color: #c7d2fe;
+    }
+
+    /* 主布局：手机上下堆叠，桌面左右分栏 */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+
+    /* 洛书九宫卡片区 */
+    .board-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px 6px 10px;
+    }
+    .dir-top, .dir-bottom {
+      text-align: center;
+      font-size: 10.5px;
+      color: var(--text-dim);
+      letter-spacing: 0.2em;
+      user-select: none;
+    }
+    .dir-top { margin-bottom: 5px; }
+    .dir-bottom { margin-top: 5px; }
+    .board-middle {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .dir-side {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      writing-mode: vertical-rl;
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 0.25em;
+      user-select: none;
+    }
+
+    /* 3x3 九宫格 */
+    .luoshu-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .palace-card {
+      position: relative;
+      text-align: left;
+      background: var(--bg-cell);
+      border: 1px solid #2b2e3a;
+      border-radius: 12px;
+      padding: 6px 6px 5px;
+      height: 124px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .palace-card:active { transform: scale(0.985); }
+    .palace-selected {
+      background: linear-gradient(180deg, rgba(37, 56, 98, 0.62) 0%, rgba(24, 33, 56, 0.72) 100%) !important;
+      border-color: #5b8def !important;
+      box-shadow: 0 0 0 1px rgba(91, 141, 239, 0.4), 0 6px 18px -6px rgba(37, 99, 235, 0.4);
+    }
+    .palace-past { border-color: #38bdf8 !important; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35); }
+    .palace-future { border-color: #eab308 !important; box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.35); }
+    .palace-near-void { border-color: #34d399 !important; box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35); }
+    .palace-far-void { border-color: #a78bfa !important; box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.35); }
+    .palace-dimmed { opacity: 0.32; filter: saturate(0.5); }
+
+    .p-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+      min-width: 0;
+    }
+    .p-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .p-name { font-size: 12px; font-weight: 600; color: #fff; }
+    .p-el { font-size: 9.5px; color: var(--text-sub); }
+    .p-ys-wrap {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 2px;
+      overflow: hidden;
+      justify-content: flex-end;
+    }
+    .badge {
+      font-size: 9.5px;
+      padding: 1px 4px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .b-nm { background: rgba(59, 130, 246, 0.25); color: #bfdbfe; border-color: rgba(96, 165, 250, 0.4); }
+    .b-day { background: rgba(99, 102, 241, 0.25); color: #c7d2fe; border-color: rgba(129, 140, 248, 0.4); }
+    .b-hr { background: rgba(6, 182, 212, 0.2); color: #a5f3fc; border-color: rgba(34, 211, 238, 0.4); }
+    .b-sub { background: rgba(63, 63, 70, 0.72); color: #e4e4e7; border-color: rgba(113, 113, 122, 0.4); }
+
+    .p-mid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      align-items: center;
+      margin: 4px 0;
+    }
+    .p-left { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .p-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; }
+    .p-god { font-size: 10.5px; color: #a1a1aa; white-space: nowrap; }
+    .p-stems {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      line-height: 1.15;
+    }
+    .p-stem-sub { font-size: 10.5px; opacity: 0.9; }
+    .p-star { font-size: 12.5px; font-weight: 500; color: #f4f4f5; white-space: nowrap; }
+    .p-qin { font-size: 9.5px; color: #fcd34d; margin-left: 1px; }
+    .p-door { font-size: 12.5px; font-weight: 500; color: #f4f4f5; white-space: nowrap; }
+    .p-door.is-po { color: var(--rose); font-weight: 600; }
+
+    .stem-ok { color: #f4f4f5; }
+    .stem-rumu { color: var(--amber); font-weight: 600; }
+    .stem-jixing { color: var(--purple); font-weight: 600; }
+    .stem-both { color: var(--sky); font-weight: 600; }
+
+    .p-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      padding-top: 4px;
+      border-top: 1px solid #262933;
+      min-width: 0;
+    }
+    .p-hidden { font-size: 10px; color: #a1a1aa; white-space: nowrap; flex-shrink: 0; }
+    .p-tags { display: flex; gap: 2px; flex-wrap: nowrap; overflow: hidden; justify-content: flex-end; }
+    .h-tag {
+      font-size: 9px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+    .h-none { background: rgba(39, 39, 42, 0.9); color: #a1a1aa; border-color: rgba(82, 82, 91, 0.6); }
+    .h-both { background: rgba(14, 165, 233, 0.2); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.4); }
+    .h-jx { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.4); }
+    .h-rm { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: rgba(251, 191, 36, 0.4); }
+    .h-mp { background: rgba(244, 63, 94, 0.2); color: #fda4af; border-color: rgba(251, 113, 133, 0.4); }
+    .h-void { background: rgba(139, 92, 246, 0.2); color: #ddd6fe; border-color: rgba(167, 139, 250, 0.4); }
+    .h-horse { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: rgba(248, 113, 113, 0.4); }
+
+    /* 追踪小标 (翻宫/空亡转宫，固定占位避免行高抖动) */
+    .p-trace-row {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 2px;
+      margin-top: 2px;
+      min-height: 15px;
+      align-items: center;
+      overflow: hidden;
+    }
+    .tr-pill {
+      font-size: 9px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      font-weight: 500;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .tr-past { background: rgba(14, 165, 233, 0.22); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
+    .tr-fut { background: rgba(234, 179, 8, 0.22); color: #fde047; border-color: rgba(250, 204, 21, 0.45); }
+    .tr-near { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.45); }
+    .tr-far { background: rgba(139, 92, 246, 0.22); color: #ddd6fe; border-color: rgba(167, 139, 250, 0.45); }
+
+    /* 颜色图例 */
+    .legend {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid #24262e;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px 10px;
+      font-size: 10px;
+      color: var(--text-sub);
+    }
+    .lg-item { display: inline-flex; align-items: center; gap: 4px; }
+    .lg-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+    /* 详情面板 */
+    .detail-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: #111216;
+      border: 1px solid #24262e;
+      border-radius: 10px;
+      padding: 3px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 6px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #252832;
+      color: #ffffff;
+    }
+
+    .sec-box {
+      background: #131419;
+      border: 1px solid #252832;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .sec-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #a1a1aa;
+    }
+    .d-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .d-palace-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #ffffff;
+      margin: 0;
+    }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 4px; }
+
+    .six-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .six-item {
+      background: #1b1d24;
+      border: 1px solid #282b36;
+      border-radius: 10px;
+      padding: 7px 8px;
+    }
+    .six-lbl { font-size: 10px; color: #71717a; }
+    .six-ttl { font-size: 12px; font-weight: 600; margin-top: 2px; }
+    .six-desc { font-size: 11px; color: #a1a1aa; margin-top: 2px; line-height: 1.4; }
+
+    .rel-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #1b1d24;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+    }
+    .rel-el-ok { color: #6ee7b7; font-weight: 600; }
+    .rel-el-gen { color: #7dd3fc; font-weight: 600; }
+    .rel-el-leak { color: #fcd34d; font-weight: 600; }
+    .rel-el-ctrl { color: #fda4af; font-weight: 600; }
+    .rel-el-by { color: #a5b4fc; font-weight: 600; }
+    .rel-same { color: #93c5fd; font-weight: 600; }
+
+    .reading-text {
+      font-size: 12.5px;
+      color: #e4e4e7;
+      line-height: 1.62;
+      margin: 0;
+    }
+
+    .jump-card {
+      width: 100%;
+      text-align: left;
+      border-radius: 10px;
+      padding: 9px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      border: 1px solid transparent;
+    }
+    .jump-past { background: #141a24; border-color: rgba(56, 189, 248, 0.35); }
+    .jump-fut { background: #1e1b14; border-color: rgba(234, 179, 8, 0.35); }
+    .jump-near { background: #131d1a; border-color: rgba(52, 211, 153, 0.35); }
+    .jump-far { background: #191624; border-color: rgba(167, 139, 250, 0.35); }
+    .jump-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .jump-sub { font-size: 11px; color: #a1a1aa; }
+    .c-sky { color: #7dd3fc; }
+    .c-amber { color: #fde047; }
+    .c-emerald { color: #6ee7b7; }
+    .c-violet { color: #c4b5fd; }
+
+    /* 流月列表 */
+    .months-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 520px;
+      overflow-y: auto;
+    }
+    .month-card {
+      width: 100%;
+      text-align: left;
+      background: #14151b;
+      border: 1px solid #252832;
+      border-radius: 10px;
+      padding: 9px 10px;
+      cursor: pointer;
+    }
+    .month-card.active { background: #1d263b; border-color: #3b82f6; }
+    .month-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .month-name { font-size: 12px; font-weight: 600; color: #fff; }
+    .month-sub { font-size: 10.5px; color: #71717a; margin-top: 2px; }
+    .month-bot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: #d4d4d8;
+    }
+
+    /* 手机底部固定快捷操作栏 */
+    .mobile-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(20, 21, 25, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid #282b34;
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .mb-btn {
+      border: 1px solid #303440;
+      background: #1c1e26;
+      color: #e4e4e7;
+      border-radius: 10px;
+      padding: 7px 2px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .mb-btn.primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
+
+    /* Modal 弹窗 (手机底部抽屉，桌面居中) */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    #modal-manual { z-index: 120; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 86dvh;
+      background: #18191d;
+      border: 1px solid #2e313c;
+      border-radius: 18px 18px 0 0;
+      padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #262830;
+      padding-bottom: 8px;
+    }
+    .modal-title { font-size: 15px; font-weight: 600; color: #fff; margin: 0; }
+    .modal-close {
+      border: none;
+      background: none;
+      color: #a1a1aa;
+      font-size: 20px;
+      line-height: 1;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: #a1a1aa;
+      margin-bottom: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      background: #111216;
+      border: 1px solid #2d303a;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      color: #f4f4f5;
+      outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: #3b82f6; }
+    input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(0.8); cursor: pointer; }
+
+    .gz-pair { display: flex; gap: 5px; }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      padding-top: 8px;
+      border-top: 1px solid #262830;
+      flex-wrap: wrap;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .hist-item {
+      background: #131419;
+      border: 1px solid #262934;
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hist-info { min-width: 0; flex: 1; }
+    .hist-q { font-size: 12.5px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hist-meta { font-size: 11px; color: #a1a1aa; margin-top: 2px; }
+    .hist-gz { font-size: 10px; color: #71717a; margin-top: 2px; }
+    .hist-btns { display: flex; gap: 5px; flex-shrink: 0; }
+
+    /* 桌面端响应式增强 (>= 960px) */
+    @media (min-width: 960px) {
+      .app-wrap { padding: 14px 18px 28px; gap: 12px; }
+      .desktop-form-card { display: block; }
+      .question-strip { display: none; }
+      .mobile-bar { display: none; }
+      .meta-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+      .meta-item { padding: 7px 9px; }
+      .meta-item.meta-span-2 { grid-column: auto; }
+      .meta-val { font-size: 12px; }
+      .main-grid { grid-template-columns: 7fr 5fr; gap: 14px; }
+      .board-card { padding: 14px 16px; }
+      .dir-side { display: flex; }
+      .luoshu-grid { gap: 9px; }
+      .palace-card { height: 168px; min-height: 168px; padding: 10px 10px 8px; border-radius: 14px; }
+      .p-name { font-size: 14px; }
+      .p-stems { font-size: 14.5px; }
+      .p-star, .p-door { font-size: 14px; }
+      .p-god { font-size: 11.5px; }
+      .p-hidden { font-size: 11px; }
+      .h-tag, .badge, .tr-pill { font-size: 10px; padding: 1.5px 5px; }
+      .six-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .modal-mask { align-items: center; padding: 16px; }
+      .modal-sheet { border-radius: 16px; }
+      .df-row { display: grid; grid-template-columns: 2.3fr 2.2fr 3.5fr 2fr; gap: 10px; align-items: end; }
+    }
+    @media (max-width: 375px) {
+      .luoshu-grid { gap: 4px; }
+      .palace-card { height: 118px; min-height: 118px; padding: 5px 4.5px 4px; }
+      .p-stems { font-size: 12px; }
+      .p-star, .p-door { font-size: 11.5px; }
+      .p-god { font-size: 10px; }
     }
   </style>
 </head>
-<body class="min-h-screen bg-[#0f1012] text-[#e5e7eb] selection:bg-blue-500/30">
+<body>
+  <div id="toast-container" class="toast-wrap"></div>
 
-  <!-- Toast 通知容器 (替代 alert) -->
-  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-  <!-- 主页面包裹 -->
-  <div class="max-w-[1380px] mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-4">
-
-    <!-- 顶部标题与操作栏 -->
-    <header class="bg-[#18191d] border border-[#262830] rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-white">阴盘奇门 · 排盘与交互解盘系统</h1>
-            <span id="dun-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-medium">阴遁 7 局</span>
-          </div>
-          <p class="text-xs text-zinc-400 mt-1">以象直读 · 四害定病灶 · 暗处伏笔 ➔ 明面显化翻宫推演</p>
-        </div>
-
-        <!-- 快捷操作按钮组 -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-now" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium transition flex items-center gap-1.5 shadow-sm">
-            <span>⚡</span> 当下起局
-          </button>
-          <button id="btn-preset-2" class="px-3 py-1.5 rounded-xl bg-[#22242b] hover:bg-[#2c2f38] border border-[#323540] text-zinc-200 text-xs transition">
-            实盘 · 阴遁7局(14:18)
-          </button>
-          <button id="btn-preset-1" class="px-3 py-1.5 rounded-xl bg-[#22242b] hover:bg-[#2c2f38] border border-[#323540] text-zinc-200 text-xs transition">
-            实盘 · 阴遁5局(09:25)
-          </button>
-          <button id="btn-manual-open" class="px-3 py-1.5 rounded-xl bg-[#22242b] hover:bg-[#2c2f38] border border-[#323540] text-zinc-200 text-xs transition">
-            手动定局
-          </button>
-          <button id="btn-history-open" class="px-3 py-1.5 rounded-xl bg-[#22242b] hover:bg-[#2c2f38] border border-[#323540] text-zinc-200 text-xs transition flex items-center gap-1">
-            历史记录 <span id="history-count" class="px-1.5 py-0.2 rounded-full bg-zinc-700 text-[10px] text-zinc-200">0</span>
-          </button>
-        </div>
+  <!-- 顶部紧凑栏 -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand">
+        <span class="brand-title">阴盘奇门</span>
+        <span id="dun-badge" class="dun-badge">阴遁 7 局</span>
       </div>
+      <div class="top-actions">
+        <button id="btn-now-top" class="btn btn-blue btn-sm" type="button">当下起局</button>
+        <button id="btn-manual-top" class="btn btn-sm" type="button">手动</button>
+        <button id="btn-history-top" class="btn btn-sm" type="button">历史 <span id="history-count" class="count-pill">0</span></button>
+      </div>
+    </div>
+  </header>
 
-      <!-- 起局参数栏 -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 pt-2 border-t border-[#24262e]">
-        <div class="lg:col-span-3">
-          <label class="block text-[11px] text-zinc-400 mb-1">起局公历时间</label>
-          <input id="input-datetime" type="datetime-local" value="2026-11-26T14:18"
-            class="w-full bg-[#111216] border border-[#2d303a] focus:border-blue-500 rounded-xl px-3 py-1.5 text-xs text-zinc-100 outline-none transition" />
+  <div class="app-wrap">
+    <!-- 手机端问事主题一行提示（点击打开起局抽屉） -->
+    <div id="question-strip" class="question-strip" role="button" tabindex="0">
+      <span id="question-strip-text" class="question-text">塔罗、阴盘奇门、梅花易数哪个适合我</span>
+      <span class="question-tag">改时间/年命 ›</span>
+    </div>
+
+    <!-- 桌面端直接显示的参数栏 -->
+    <section class="desktop-form-card">
+      <div class="df-row">
+        <div class="field">
+          <label>起局公历时间（离线精确计算）</label>
+          <input id="input-datetime" type="datetime-local" value="2026-11-26T14:18" />
         </div>
-        <div class="lg:col-span-3">
-          <label class="block text-[11px] text-zinc-400 mb-1">求测人年命（生年天干/六甲）</label>
-          <select id="select-nianming"
-            class="w-full bg-[#111216] border border-[#2d303a] focus:border-blue-500 rounded-xl px-3 py-1.5 text-xs text-zinc-100 outline-none transition">
+        <div class="field">
+          <label>求测人年命</label>
+          <select id="select-nianming">
             <option value="甲戌|己" selected>甲戌 (遁己) · 例1994</option>
             <option value="乙亥|乙">乙亥 (乙) · 例1995</option>
             <option value="甲子|戊">甲子 (遁戊) · 例1984</option>
@@ -139,199 +878,341 @@
             <option value="甲午|辛">甲午 (遁辛) · 例1954/2014</option>
             <option value="甲辰|壬">甲辰 (遁壬) · 例1964/2024</option>
             <option value="甲寅|癸">甲寅 (遁癸) · 例1974</option>
-            <option value="乙|乙">直接选年干：乙</option>
-            <option value="丙|丙">直接选年干：丙</option>
-            <option value="丁|丁">直接选年干：丁</option>
-            <option value="戊|戊">直接选年干：戊</option>
-            <option value="己|己">直接选年干：己</option>
-            <option value="庚|庚">直接选年干：庚</option>
-            <option value="辛|辛">直接选年干：辛</option>
-            <option value="壬|壬">直接选年干：壬</option>
-            <option value="癸|癸">直接选年干：癸</option>
+            <option value="乙|乙">年干：乙</option>
+            <option value="丙|丙">年干：丙</option>
+            <option value="丁|丁">年干：丁</option>
+            <option value="戊|戊">年干：戊</option>
+            <option value="己|己">年干：己</option>
+            <option value="庚|庚">年干：庚</option>
+            <option value="辛|辛">年干：辛</option>
+            <option value="壬|壬">年干：壬</option>
+            <option value="癸|癸">年干：癸</option>
           </select>
         </div>
-        <div class="lg:col-span-4">
-          <label class="block text-[11px] text-zinc-400 mb-1">问事主题</label>
-          <input id="input-question" type="text" placeholder="输入所测之事，例如：事业方向 / 感情进展..." value="塔罗、阴盘奇门、梅花易数哪个适合我"
-            class="w-full bg-[#111216] border border-[#2d303a] focus:border-blue-500 rounded-xl px-3 py-1.5 text-xs text-zinc-100 outline-none transition" />
+        <div class="field">
+          <label>问事主题</label>
+          <input id="input-question" type="text" placeholder="输入所测之事..." value="塔罗、阴盘奇门、梅花易数哪个适合我" />
         </div>
-        <div class="lg:col-span-2 flex items-end gap-2">
-          <button id="btn-generate" class="flex-1 py-1.5 px-3 rounded-xl bg-zinc-100 hover:bg-white text-zinc-900 font-medium text-xs transition">
-            排盘
-          </button>
-          <button id="btn-save" title="保存到本地历史记录" class="py-1.5 px-3 rounded-xl bg-[#22242b] hover:bg-[#2d303a] border border-[#323540] text-zinc-200 text-xs transition">
-            存盘
-          </button>
+        <div style="display:flex;gap:6px;">
+          <button id="btn-generate" class="btn btn-light" style="flex:1;" type="button">排盘</button>
+          <button id="btn-save" class="btn" type="button">存盘</button>
+          <button id="btn-preset-2" class="btn btn-sm" title="阴遁7局实盘" type="button">阴7</button>
+          <button id="btn-preset-1" class="btn btn-sm" title="阴遁5局实盘" type="button">阴5</button>
         </div>
       </div>
+    </section>
 
-      <!-- 盘面基础元数据信息条 -->
-      <div id="meta-strip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 pt-2 border-t border-[#24262e] text-xs">
-        <!-- 动态渲染 -->
-      </div>
-    </header>
+    <!-- 紧凑元数据条 -->
+    <section id="meta-strip" class="meta-strip"></section>
 
-    <!-- 筛选与推演控制条 -->
-    <div class="bg-[#18191d] border border-[#262830] rounded-2xl px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs text-zinc-400 mr-1">视角筛选</span>
-        <button data-filter="all" class="filter-btn px-3 py-1 rounded-full text-xs font-medium border transition">全部宫位</button>
-        <button data-filter="yongshen" class="filter-btn px-3 py-1 rounded-full text-xs font-medium border transition">核心用神</button>
-        <button data-filter="harms" class="filter-btn px-3 py-1 rounded-full text-xs font-medium border transition">四害·空马</button>
+    <!-- 视角筛选与推演标注 -->
+    <div class="ctrl-bar">
+      <div class="ctrl-group">
+        <button data-filter="all" class="pill-btn filter-btn" type="button">全部</button>
+        <button data-filter="yongshen" class="pill-btn filter-btn" type="button">用神</button>
+        <button data-filter="harms" class="pill-btn filter-btn" type="button">四害</button>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs text-zinc-400 mr-1">推演标注</span>
-        <button data-trace="fangong" class="trace-btn px-3 py-1 rounded-full text-xs font-medium border transition">翻宫(暗➔明)</button>
-        <button data-trace="void" class="trace-btn px-3 py-1 rounded-full text-xs font-medium border transition">空亡转宫</button>
-        <button data-trace="off" class="trace-btn px-3 py-1 rounded-full text-xs font-medium border transition">关闭标注</button>
+      <div class="ctrl-divider"></div>
+      <div class="ctrl-group">
+        <button data-trace="fangong" class="pill-btn trace-btn" type="button">翻宫</button>
+        <button data-trace="void" class="pill-btn trace-btn" type="button">转宫</button>
+        <button data-trace="off" class="pill-btn trace-btn" type="button">关标注</button>
       </div>
     </div>
 
-    <!-- 主分栏工作区：左洛书九宫 + 右详细直读面板 -->
-    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-
-      <!-- 左侧：洛书九宫实盘格 -->
-      <section class="lg:col-span-7 bg-[#18191d] border border-[#262830] rounded-2xl p-3 sm:p-5 shadow-xl">
-        <!-- 上南方位 -->
-        <div class="text-center text-[11px] text-zinc-400 tracking-widest mb-2.5 select-none">上南 · 离火</div>
-
-        <div class="flex items-stretch gap-1.5 sm:gap-2.5">
-          <!-- 左东方位 -->
-          <div class="hidden sm:flex items-center justify-center text-[11px] text-zinc-400 writing-vertical select-none">左东 · 震木</div>
-
-          <!-- 3x3 洛书九宫格 -->
-          <div id="luoshu-grid" class="flex-1 grid grid-cols-3 gap-2 sm:gap-2.5">
-            <!-- 动态渲染9宫 -->
-          </div>
-
-          <!-- 右西方位 -->
-          <div class="hidden sm:flex items-center justify-center text-[11px] text-zinc-400 writing-vertical select-none">右西 · 兑金</div>
+    <!-- 主内容区 -->
+    <main class="main-grid">
+      <!-- 洛书九宫格 -->
+      <section class="board-card">
+        <div class="dir-top">上南 · 离火</div>
+        <div class="board-middle">
+          <div class="dir-side">左东 · 震木</div>
+          <div id="luoshu-grid" class="luoshu-grid"></div>
+          <div class="dir-side">右西 · 兑金</div>
         </div>
-
-        <!-- 下北方位 -->
-        <div class="text-center text-[11px] text-zinc-400 tracking-widest mt-2.5 select-none">下北 · 坎水</div>
-
-        <!-- 底部颜色图例 -->
-        <div class="mt-4 pt-3 border-t border-[#24262e] flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] text-zinc-400">
-          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span>过去(天找地)</span>
-          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>未来(地找天)</span>
-          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>入墓</span>
-          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-purple-400"></span>击刑</span>
-          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cyan-400"></span>刑+墓</span>
-          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-400"></span>门迫 / 马星</span>
-          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-violet-400"></span>空亡○</span>
+        <div class="dir-bottom">下北 · 坎水</div>
+        <div class="legend">
+          <span class="lg-item"><span class="lg-dot" style="background:#38bdf8"></span>过去</span>
+          <span class="lg-item"><span class="lg-dot" style="background:#eab308"></span>未来</span>
+          <span class="lg-item"><span class="lg-dot" style="background:#f59e0b"></span>入墓</span>
+          <span class="lg-item"><span class="lg-dot" style="background:#c084fc"></span>击刑</span>
+          <span class="lg-item"><span class="lg-dot" style="background:#22d3ee"></span>刑+墓</span>
+          <span class="lg-item"><span class="lg-dot" style="background:#fb7185"></span>门迫/马</span>
+          <span class="lg-item"><span class="lg-dot" style="background:#a78bfa"></span>空亡</span>
         </div>
       </section>
 
-      <!-- 右侧：交互式单宫详情 & 十二月流月面板 -->
-      <aside class="lg:col-span-5 bg-[#18191d] border border-[#262830] rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
-        <!-- 右侧 Tab 切换 -->
-        <div class="flex items-center gap-2 p-1 bg-[#111216] rounded-xl border border-[#24262e]">
-          <button id="tab-detail" class="flex-1 py-1.5 rounded-lg text-xs font-medium transition">单宫直读与翻宫</button>
-          <button id="tab-months" class="flex-1 py-1.5 rounded-lg text-xs font-medium transition">十二月流月周期</button>
+      <!-- 单宫直读与流月面板 -->
+      <aside class="detail-card" id="detail-card">
+        <div class="tab-bar">
+          <button id="tab-detail" class="tab-btn" type="button">单宫直读与翻宫</button>
+          <button id="tab-months" class="tab-btn" type="button">十二月流月周期</button>
         </div>
-
-        <!-- Tab 1: 单宫详情容器 -->
-        <div id="panel-detail" class="space-y-3.5 animate-fade-slide">
-          <!-- 动态渲染 -->
-        </div>
-
-        <!-- Tab 2: 十二月流月周期容器 -->
-        <div id="panel-months" class="hidden space-y-2.5 animate-fade-slide">
-          <!-- 动态渲染 -->
-        </div>
+        <div id="panel-detail" style="display:flex;flex-direction:column;gap:9px;"></div>
+        <div id="panel-months" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
       </aside>
     </main>
   </div>
 
-  <!-- 手动定局 Modal -->
-  <div id="modal-manual" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-    <div class="bg-[#18191d] border border-[#2e313c] rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-[#262830] pb-3">
-        <h2 class="text-base font-semibold text-white">手动定局排盘（支持完全离线）</h2>
-        <button id="btn-manual-close" class="text-zinc-400 hover:text-white text-lg leading-none px-2">&times;</button>
+  <!-- 手机端底部固定快捷栏 -->
+  <nav class="mobile-bar">
+    <button id="mb-now" class="mb-btn primary" type="button">当下</button>
+    <button id="mb-input" class="mb-btn" type="button">起局</button>
+    <button id="mb-save" class="mb-btn" type="button">存盘</button>
+    <button id="mb-copy" class="mb-btn" type="button">复制</button>
+    <button id="mb-history" class="mb-btn" type="button">历史</button>
+  </nav>
+
+  <!-- 手机端「起局参数」弹窗 -->
+  <div id="modal-input" class="modal-mask hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 class="modal-title">起局设置与参数</h2>
+        <button class="modal-close" data-close="modal-input" type="button">&times;</button>
       </div>
-      <div class="grid grid-cols-2 gap-3 text-xs">
-        <div>
-          <label class="block text-zinc-400 mb-1">阴遁 / 阳遁</label>
-          <select id="m-dun" class="w-full bg-[#111216] border border-[#2d303a] rounded-xl px-3 py-2 text-zinc-100">
+      <div class="form-grid">
+        <div class="field">
+          <label>起局公历时间（内置离线农历与节气算法）</label>
+          <input id="m-inp-datetime" type="datetime-local" value="2026-11-26T14:18" />
+        </div>
+        <div class="field">
+          <label>求测人年命</label>
+          <select id="m-inp-nianming"></select>
+        </div>
+        <div class="field">
+          <label>问事主题</label>
+          <input id="m-inp-question" type="text" placeholder="输入所测之事..." />
+        </div>
+        <div class="field">
+          <label>快捷载入实盘案例</label>
+          <div class="preset-row">
+            <button id="m-preset-2" class="btn btn-sm" type="button">阴遁7局 (14:18)</button>
+            <button id="m-preset-1" class="btn btn-sm" type="button">阴遁5局 (09:25)</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="m-open-manual" class="btn" type="button">手动定局</button>
+        <button id="m-btn-save" class="btn" type="button">保存记录</button>
+        <button id="m-btn-generate" class="btn btn-blue" style="flex:1;" type="button">立即排盘</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 手动定局 Modal -->
+  <div id="modal-manual" class="modal-mask hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 class="modal-title">手动定局排盘</h2>
+        <button class="modal-close" data-close="modal-manual" type="button">&times;</button>
+      </div>
+      <div class="form-grid-2">
+        <div class="field">
+          <label>阴遁 / 阳遁</label>
+          <select id="m-dun">
             <option value="yin">阴遁</option>
             <option value="yang">阳遁</option>
           </select>
         </div>
-        <div>
-          <label class="block text-zinc-400 mb-1">局数 (1 - 9)</label>
-          <select id="m-ju" class="w-full bg-[#111216] border border-[#2d303a] rounded-xl px-3 py-2 text-zinc-100">
+        <div class="field">
+          <label>局数 (1 - 9)</label>
+          <select id="m-ju">
             <option value="1">1 局</option><option value="2">2 局</option><option value="3">3 局</option>
             <option value="4">4 局</option><option value="5">5 局</option><option value="6">6 局</option>
             <option value="7" selected>7 局</option><option value="8">8 局</option><option value="9">9 局</option>
           </select>
         </div>
-        <!-- 四柱干支选择器 -->
-        <div>
-          <label class="block text-zinc-400 mb-1">年柱干支</label>
-          <div class="flex gap-1.5">
-            <select id="m-yg" class="flex-1 bg-[#111216] border border-[#2d303a] rounded-xl px-2 py-1.5 text-zinc-100"></select>
-            <select id="m-yz" class="flex-1 bg-[#111216] border border-[#2d303a] rounded-xl px-2 py-1.5 text-zinc-100"></select>
-          </div>
+        <div class="field">
+          <label>年柱</label>
+          <div class="gz-pair"><select id="m-yg"></select><select id="m-yz"></select></div>
         </div>
-        <div>
-          <label class="block text-zinc-400 mb-1">月柱干支</label>
-          <div class="flex gap-1.5">
-            <select id="m-mg" class="flex-1 bg-[#111216] border border-[#2d303a] rounded-xl px-2 py-1.5 text-zinc-100"></select>
-            <select id="m-mz" class="flex-1 bg-[#111216] border border-[#2d303a] rounded-xl px-2 py-1.5 text-zinc-100"></select>
-          </div>
+        <div class="field">
+          <label>月柱</label>
+          <div class="gz-pair"><select id="m-mg"></select><select id="m-mz"></select></div>
         </div>
-        <div>
-          <label class="block text-zinc-400 mb-1">日柱干支</label>
-          <div class="flex gap-1.5">
-            <select id="m-dg" class="flex-1 bg-[#111216] border border-[#2d303a] rounded-xl px-2 py-1.5 text-zinc-100"></select>
-            <select id="m-dz" class="flex-1 bg-[#111216] border border-[#2d303a] rounded-xl px-2 py-1.5 text-zinc-100"></select>
-          </div>
+        <div class="field">
+          <label>日柱</label>
+          <div class="gz-pair"><select id="m-dg"></select><select id="m-dz"></select></div>
         </div>
-        <div>
-          <label class="block text-zinc-400 mb-1">时柱干支</label>
-          <div class="flex gap-1.5">
-            <select id="m-hg" class="flex-1 bg-[#111216] border border-[#2d303a] rounded-xl px-2 py-1.5 text-zinc-100"></select>
-            <select id="m-hz" class="flex-1 bg-[#111216] border border-[#2d303a] rounded-xl px-2 py-1.5 text-zinc-100"></select>
-          </div>
+        <div class="field">
+          <label>时柱</label>
+          <div class="gz-pair"><select id="m-hg"></select><select id="m-hz"></select></div>
         </div>
       </div>
-      <div class="flex justify-end gap-2 pt-2 border-t border-[#262830]">
-        <button id="btn-manual-cancel" class="px-4 py-2 rounded-xl bg-[#22242b] text-zinc-300 text-xs hover:bg-[#2c2f38]">取消</button>
-        <button id="btn-manual-apply" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-medium hover:bg-blue-500">立即生成手动盘</button>
+      <div class="modal-actions">
+        <button class="btn" data-close="modal-manual" type="button">取消</button>
+        <button id="btn-manual-apply" class="btn btn-blue" style="flex:1;" type="button">立即生成手动盘</button>
       </div>
     </div>
   </div>
 
   <!-- 历史记录 Modal -->
-  <div id="modal-history" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-    <div class="bg-[#18191d] border border-[#2e313c] rounded-2xl max-w-xl w-full p-5 space-y-4 shadow-2xl max-h-[82vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-[#262830] pb-3">
-        <h2 class="text-base font-semibold text-white">已保存的历史奇门盘</h2>
-        <button id="btn-history-close" class="text-zinc-400 hover:text-white text-lg leading-none px-2">&times;</button>
+  <div id="modal-history" class="modal-mask hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 class="modal-title">历史奇门盘</h2>
+        <button class="modal-close" data-close="modal-history" type="button">&times;</button>
       </div>
-      <div id="history-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
-        <!-- 动态渲染 -->
-      </div>
-      <div class="flex justify-between items-center pt-2 border-t border-[#262830]">
-        <button id="btn-copy-summary" class="px-3 py-1.5 rounded-xl bg-[#22242b] hover:bg-[#2c2f38] border border-[#323540] text-zinc-200 text-xs transition">
-          复制当前盘面文字版
-        </button>
-        <button id="btn-history-done" class="px-4 py-1.5 rounded-xl bg-zinc-100 text-zinc-900 text-xs font-medium hover:bg-white">关闭</button>
+      <div id="history-list" style="display:flex;flex-direction:column;gap:8px;max-height:52dvh;overflow-y:auto;"></div>
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button id="btn-copy-summary" class="btn" type="button">复制文字盘面</button>
+        <button class="btn btn-light" data-close="modal-history" type="button">关闭</button>
       </div>
     </div>
   </div>
 
   <script>
     /* =========================================================================
-       1. 核心常量与阴盘奇门基础象意百科词典
+       0. 内置零依赖离线农历与精确二十四节气引擎 (1900 - 2100，免 CDN 秒开)
+       ========================================================================= */
+    const OfflineLunar = (function () {
+      const LUNAR_INFO = [
+        0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
+        0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
+        0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,
+        0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,
+        0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,
+        0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,
+        0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,
+        0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,
+        0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,
+        0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,
+        0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,
+        0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,
+        0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,
+        0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,
+        0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,
+        0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,
+        0x092e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,
+        0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,
+        0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,
+        0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,
+        0x0d520
+      ];
+      const BASE_JDN = 2415051;
+      const L_MONTHS = ['正','二','三','四','五','六','七','八','九','十','冬','腊'];
+      const L_DAYS = [
+        '初一','初二','初三','初四','初五','初六','初七','初八','初九','初十',
+        '十一','十二','十三','十四','十五','十六','十七','十八','十九','二十',
+        '廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'
+      ];
+      const JIEQI_BY_LON = [
+        '春分','清明','谷雨','立夏','小满','芒种',
+        '夏至','小暑','大暑','立秋','处暑','白露',
+        '秋分','寒露','霜降','立冬','小雪','大雪',
+        '冬至','小寒','大寒','立春','雨水','惊蛰'
+      ];
+      const JIE_ANGLES = [285, 315, 345, 15, 45, 75, 105, 135, 165, 195, 225, 255];
+      const JIE_MONTH = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+      const JIE_DAY = [6, 4, 6, 5, 6, 6, 7, 8, 8, 8, 7, 7];
+      const _jieCache = {};
+
+      function toJDN(y, m, d) {
+        const a = Math.floor((14 - m) / 12);
+        const yy = y + 4800 - a;
+        const mm = m + 12 * a - 3;
+        return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+      }
+      function leapMonth(y) { return (y < 1900 || y > 2100) ? 0 : (LUNAR_INFO[y - 1900] & 0xf); }
+      function leapDays(y) { return leapMonth(y) ? ((LUNAR_INFO[y - 1900] & 0x10000) ? 30 : 29) : 0; }
+      function monthDays(y, m) { return (y < 1900 || y > 2100) ? 29 : ((LUNAR_INFO[y - 1900] & (0x10000 >> m)) ? 30 : 29); }
+      function yearDays(y) {
+        let sum = 348;
+        const info = LUNAR_INFO[y - 1900];
+        for (let i = 0x8000; i > 0x8; i >>= 1) sum += (info & i) ? 1 : 0;
+        return sum + leapDays(y);
+      }
+      function solarToLunar(y, m, d) {
+        const jdn = toJDN(y, m, d);
+        let offset = Math.max(0, jdn - BASE_JDN);
+        let ly = 1900, temp = 0;
+        for (; ly < 2101 && offset > 0; ly++) {
+          temp = yearDays(ly);
+          if (offset < temp) break;
+          offset -= temp;
+        }
+        const leap = leapMonth(ly);
+        let isLeap = false, lm = 1;
+        for (; lm < 13 && offset > 0; lm++) {
+          if (leap > 0 && lm === leap + 1 && !isLeap) { --lm; isLeap = true; temp = leapDays(ly); }
+          else temp = monthDays(ly, lm);
+          if (offset < temp) break;
+          offset -= temp;
+          if (isLeap && lm === leap) isLeap = false;
+        }
+        if (offset === 0 && leap > 0 && lm === leap + 1) {
+          if (isLeap) isLeap = false;
+          else { isLeap = true; --lm; }
+        }
+        const ld = offset + 1;
+        return { year: ly, month: lm, day: ld, isLeap, monthName: (isLeap ? '闰' : '') + L_MONTHS[lm - 1] + '月', dayName: L_DAYS[ld - 1], jdn };
+      }
+      function beijingToJD(y, m, d, hh, mm) {
+        return Date.UTC(y, m - 1, d, hh - 8, mm || 0, 0) / 86400000 + 2440587.5;
+      }
+      function sunLon(jd) {
+        const T = (jd - 2451545.0) / 36525.0;
+        const L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T;
+        const M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * Math.PI / 180;
+        const C = (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(M)
+          + (0.019993 - 0.000101 * T) * Math.sin(2 * M)
+          + 0.000289 * Math.sin(3 * M);
+        const omega = (125.04 - 1934.136 * T) * Math.PI / 180;
+        return (((L0 + C - 0.00569 - 0.00478 * Math.sin(omega)) % 360) + 360) % 360;
+      }
+      function getJieJD(year, idx) {
+        const k = year + '_' + idx;
+        if (_jieCache[k] !== undefined) return _jieCache[k];
+        const target = JIE_ANGLES[idx];
+        let jd = beijingToJD(year, JIE_MONTH[idx], JIE_DAY[idx], 12, 0);
+        for (let i = 0; i < 6; i++) {
+          let diff = target - sunLon(jd);
+          if (diff > 180) diff -= 360;
+          if (diff < -180) diff += 360;
+          jd += diff / 0.985647;
+          if (Math.abs(diff) < 1e-5) break;
+        }
+        _jieCache[k] = jd;
+        return jd;
+      }
+      function getPrevJieQiName(jd) {
+        const lon = sunLon(jd);
+        return JIEQI_BY_LON[Math.floor(lon / 15) % 24];
+      }
+      function getFourPillars(y, m, d, hh, mm) {
+        const jd = beijingToJD(y, m, d, hh, mm);
+        const lichunJD = getJieJD(y, 1);
+        const bzYear = jd < lichunJD ? y - 1 : y;
+        const yS = ((bzYear - 4) % 10 + 10) % 10;
+        const yB = ((bzYear - 4) % 12 + 12) % 12;
+        const jies = [{ jd: getJieJD(y - 1, 11), mOrder: 11 }];
+        for (let i = 0; i < 12; i++) jies.push({ jd: getJieJD(y, i), mOrder: i === 0 ? 12 : i });
+        jies.push({ jd: getJieJD(y + 1, 0), mOrder: 12 });
+        let mOrder = 12;
+        for (let i = 0; i < jies.length - 1; i++) {
+          if (jd >= jies[i].jd && jd < jies[i + 1].jd) { mOrder = jies[i].mOrder; break; }
+        }
+        const mB = (mOrder + 1) % 12;
+        const mS = (((yS % 5) * 2 + 2) + mOrder - 1) % 10;
+        let dJDN = toJDN(y, m, d);
+        if (hh === 23) dJDN += 1;
+        const dIdx = ((dJDN + 49) % 60 + 60) % 60;
+        const dS = dIdx % 10, dB = dIdx % 12;
+        const hB = (hh === 23 || hh === 0) ? 0 : Math.floor((hh + 1) / 2);
+        const hS = (((dS % 5) * 2) + hB) % 10;
+        return { yS, yB, mS, mB, dS, dB, hS, hB, jd };
+      }
+      return { solarToLunar, getFourPillars, getPrevJieQiName };
+    })();
+
+    /* =========================================================================
+       1. 核心常量与阴盘奇门象意词典
        ========================================================================= */
     const STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
     const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
     const SEQ_YI = ['戊', '己', '庚', '辛', '壬', '癸', '丁', '丙', '乙'];
-    const RING = [1, 8, 3, 4, 9, 2, 7, 6]; // 外八宫顺时针顺序
-    const GRID_ORDER = [4, 9, 2, 3, 5, 7, 8, 1, 6]; // 洛书九宫格渲染顺序（上南下北左东右西）
+    const RING = [1, 8, 3, 4, 9, 2, 7, 6];
+    const GRID_ORDER = [4, 9, 2, 3, 5, 7, 8, 1, 6];
 
     const ORIG_STAR = { 1: '天蓬', 8: '天任', 3: '天冲', 4: '天辅', 9: '天英', 2: '天芮', 5: '天禽', 7: '天柱', 6: '天心' };
     const ORIG_DOOR = { 1: '休门', 8: '生门', 3: '伤门', 4: '杜门', 9: '景门', 2: '死门', 5: '死门', 7: '惊门', 6: '开门' };
@@ -350,11 +1231,8 @@
       9: { name: '离9', fullName: '离9宫', dir: '正南', element: '火', opp: 1, branches: ['午'], monthLabel: '五月（午月）', jieqi: '芒种 ～ 小暑', approx: '约 6月上旬 ～ 7月上旬' }
     };
 
-    // 空亡转宫映射：近空(面测深挖) & 远空(网测漂移)
     const NEAR_VOID_MAP = { 1: 2, 8: 3, 3: 9, 4: 7, 9: 6, 2: 4, 7: 1, 6: 8, 5: 4 };
     const FAR_VOID_MAP  = { 1: 7, 2: 1, 3: 8, 4: 2, 6: 9, 7: 4, 8: 6, 9: 3, 5: 1 };
-
-    // 四害规则表
     const JIXING_MAP = { '戊': 3, '己': 2, '庚': 8, '辛': 9, '壬': 4, '癸': 4 };
     const RUMU_MAP = { 6: ['乙', '丙', '戊'], 8: ['丁', '己', '庚'], 4: ['辛', '壬'], 2: ['癸'] };
     const MENPO_MAP = {
@@ -362,11 +1240,8 @@
       '伤门': [2, 8], '杜门': [2, 8],
       '景门': [6, 7], '开门': [3, 4], '惊门': [3, 4]
     };
-
-    // 阳遁节气集合
     const YANG_JIEQI = new Set(['冬至', '小寒', '大寒', '立春', '雨水', '惊蛰', '春分', '清明', '谷雨', '立夏', '小满', '芒种']);
 
-    // 八神象意字典
     const GOD_DICT = {
       '值符': { short: '贵人格局', normal: '核心靠山、高阶格局、正直体面、名牌正统、领导气场', harm: '遇四害易显傲慢、眼高手低、拉不下脸或高开低走' },
       '螣蛇': { short: '细腻变化', normal: '细腻直觉、灵动多变、玄学感应、缠绕深思、细致入微', harm: '遇四害易焦虑失眠、纠结虚惊、反复无常或虚假牵扯' },
@@ -377,8 +1252,6 @@
       '九地': { short: '稳健沉淀', normal: '脚踏实地、长久积累、低调沉稳、口碑复购、地产根基', harm: '遇四害易保守停滞、进度拖慢、过度消极或陷入旧局难拔' },
       '九天': { short: '高远公开', normal: '高视角格局、远大理想、公开曝光、上升飞跃、声势明亮', harm: '遇四害易好高骛远、脱离现实、浮躁张扬或落差过大' }
     };
-
-    // 九星象意字典
     const STAR_DICT = {
       '天蓬': { short: '大局敢闯', normal: '胆大有魄力、大智慧、擅长跨界整合与大局运作、金融视野', harm: '遇四害易投机冒险、欲望过盛、不按规则出牌或资金损耗' },
       '天任': { short: '踏实扛事', normal: '踏实稳重、任劳任怨、诚实厚道、耐力极强、长期主义', harm: '遇四害易固执死板、反应偏慢、压力背负过重或拖延卡顿' },
@@ -390,8 +1263,6 @@
       '天柱': { short: '口才撑场', normal: '能说会道、顶梁柱担当、擅长演说谈判、拆解犀利有魄力', harm: '遇四害易口舌是非、尖刻爱抬杠、破坏力强或意外折损' },
       '天心': { short: '统筹诊断', normal: '精密统筹管理、理性谋略、专业疗愈、玄学与诊断顶级配置', harm: '遇四害易工于心计、冷漠挑剔、控制欲强或过度算计' }
     };
-
-    // 八门象意字典
     const DOOR_DICT = {
       '休门': { short: '松弛贵人', normal: '休养生息、舒缓温和、贵人扶持、柔顺顺畅、从容推进', po: '休门门迫：想放松却歇不踏实、进度懒散拖延或贵人使不上劲' },
       '生门': { short: '利润生机', normal: '生机活力、利润收益、商业变现、房产增长、充满活路', po: '生门门迫：求财变现费力不讨好、利润被挤压或模式跑得憋屈' },
@@ -402,8 +1273,6 @@
       '惊门': { short: '口才表达', normal: '语言表达、声音咨询、讲课沟通、辩论说服、灵动活跃', po: '惊门门迫：内心焦虑猜疑、易起口舌摩擦或因表达招惹压力' },
       '开门': { short: '公开事业', normal: '事业平台、公开曝光、新局开启、公司工作、明朗顺遂', po: '开门门迫：工作平台受限、能力施展不开、职场感到压抑憋屈' }
     };
-
-    // 十天干象意字典 (天盘表象 / 地盘根基 / 隐干潜台词)
     const STEM_DICT = {
       '乙': { short: '柔和曲折', heaven: '委婉变通、柔和化解、希望生机、感情与艺术美感', earth: '底层带有韧性与温和底子，善于迂回解决问题', hidden: '暗处藏着柔性转机、情感考量或想温和过渡的心思' },
       '丙': { short: '明朗显眼', heaven: '公开明亮、热情爆发、引人注目，也可能伴随急躁小乱子', earth: '底层有光亮、权威与渴望被看见的动力', hidden: '暗处藏着想发光、公开展示或按捺不住的急迫感' },
@@ -416,25 +1285,21 @@
       '癸': { short: '隐秘深层', heaven: '隐秘信息、深层情绪、直觉网罗，或暂时看不清全貌', earth: '底层沉淀着隐私情绪、深水区洞察或未明朗的潜流', hidden: '暗处藏着说不出口的隐忧、隐私直觉或深层执念' }
     };
 
-    // 五行生克计算
     const ELEMENT_GEN = { '木': '火', '火': '土', '土': '金', '金': '水', '水': '木' };
     const ELEMENT_CTRL = { '木': '土', '土': '水', '水': '火', '火': '金', '金': '木' };
-
     function getElementRelation(srcEl, dstEl) {
-      if (srcEl === dstEl) return { type: '比和', desc: '同频契合、自然顺手', tone: 'text-emerald-300' };
-      if (ELEMENT_GEN[srcEl] === dstEl) return { type: '相生', desc: '主动生助滋养、带来正向增益', tone: 'text-sky-300' };
-      if (ELEMENT_GEN[dstEl] === srcEl) return { type: '被生(泄)', desc: '需要投入心力去滋养与承接', tone: 'text-amber-300' };
-      if (ELEMENT_CTRL[srcEl] === dstEl) return { type: '相克', desc: '形成压制或挑动压力', tone: 'text-rose-300' };
-      if (ELEMENT_CTRL[dstEl] === srcEl) return { type: '被克', desc: '能被驾驭掌控，或需费力攻克', tone: 'text-indigo-300' };
-      return { type: '平和', desc: '关系中性', tone: 'text-zinc-300' };
+      if (srcEl === dstEl) return { type: '比和', desc: '同频契合', cls: 'rel-el-ok' };
+      if (ELEMENT_GEN[srcEl] === dstEl) return { type: '相生', desc: '生助滋养', cls: 'rel-el-gen' };
+      if (ELEMENT_GEN[dstEl] === srcEl) return { type: '泄气', desc: '投入承接', cls: 'rel-el-leak' };
+      if (ELEMENT_CTRL[srcEl] === dstEl) return { type: '相克', desc: '形成压制', cls: 'rel-el-ctrl' };
+      if (ELEMENT_CTRL[dstEl] === srcEl) return { type: '被克', desc: '需费力攻克', cls: 'rel-el-by' };
+      return { type: '平和', desc: '关系中性', cls: '' };
     }
 
-    // 两个内置实盘预设（含完整离线数据，保证无网也能 100% 精准还原）
     const PRESETS = {
       preset1: {
-        id: 'preset1',
         datetime: '2026-11-26T09:25',
-        lunarText: '2026年农历十月十八 巳时',
+        lunarText: '2026年 农历十月十八 巳时',
         jieqi: '小雪',
         isYang: false,
         ju: 5,
@@ -444,9 +1309,8 @@
         defaultPalace: 8
       },
       preset2: {
-        id: 'preset2',
         datetime: '2026-11-26T14:18',
-        lunarText: '2026年农历十月十八 未时',
+        lunarText: '2026年 农历十月十八 未时',
         jieqi: '小雪',
         isYang: false,
         ju: 7,
@@ -458,13 +1322,10 @@
     };
 
     /* =========================================================================
-       2. 阴盘奇门核心排盘算法引擎
+       2. 阴盘奇门排盘引擎
        ========================================================================= */
-
-    // 六甲遁干与空亡查询
     function getXunInfo(gan, zhi) {
-      const s = STEMS.indexOf(gan);
-      const b = BRANCHES.indexOf(zhi);
+      const s = STEMS.indexOf(gan), b = BRANCHES.indexOf(zhi);
       const xunZhiIdx = (b - s + 12) % 12;
       const map = {
         0:  { name: '甲子戊', head: '戊', voidBranches: '戌亥', voidPalaces: [6] },
@@ -476,220 +1337,134 @@
       };
       return { ...(map[xunZhiIdx] || map[0]), step: s };
     }
-
-    // 任意干支若天干为甲，转换为对应六仪
-    function getEffectiveStem(gan, zhi) {
-      if (gan !== '甲') return gan;
-      return getXunInfo(gan, zhi).head;
-    }
-
-    // 根据时支计算马星
+    function getEffectiveStem(gan, zhi) { return gan !== '甲' ? gan : getXunInfo(gan, zhi).head; }
     function getHorseInfo(hZhi) {
       if (['申', '子', '辰'].includes(hZhi)) return { branch: '寅', palace: 8 };
       if (['寅', '午', '戌'].includes(hZhi)) return { branch: '申', palace: 2 };
       if (['巳', '酉', '丑'].includes(hZhi)) return { branch: '亥', palace: 6 };
-      return { branch: '巳', palace: 4 }; // 亥卯未
+      return { branch: '巳', palace: 4 };
     }
-
-    // 单干四害状态检测
     function getStemHarm(stem, palace) {
-      const isJiXing = JIXING_MAP[stem] === palace;
-      const isRuMu = (RUMU_MAP[palace] || []).includes(stem);
-      if (isJiXing && isRuMu) return 'both'; // 刑+墓
-      if (isJiXing) return 'jixing';
-      if (isRuMu) return 'rumu';
+      const jx = JIXING_MAP[stem] === palace;
+      const rm = (RUMU_MAP[palace] || []).includes(stem);
+      if (jx && rm) return 'both';
+      if (jx) return 'jixing';
+      if (rm) return 'rumu';
       return 'none';
     }
 
-    // 通过公历日期时间调用 lunar-javascript 计算四柱与阴盘局数
     function computeCalendarParams(datetimeStr) {
       const [datePart, timePart] = datetimeStr.split('T');
       const [y, m, d] = datePart.split('-').map(Number);
       const [hh, mm] = (timePart || '12:00').split(':').map(Number);
-
-      if (typeof Solar === 'undefined') {
-        throw new Error('农历库暂未加载（请检查网络，或直接使用预设实盘与手动定局模式）');
-      }
-
-      const solar = Solar.fromYmdHms(y, m, d, hh, mm, 0);
-      const lunar = solar.getLunar();
-      const bazi = lunar.getEightChar();
-      // 阴盘奇门常规晚子时按当日/次日干支流转，采用 lunar-javascript 默认精确节气交接
-      const yG = bazi.getYearGan(), yZ = bazi.getYearZhi();
-      const mG = bazi.getMonthGan(), mZ = bazi.getMonthZhi();
-      const dG = bazi.getDayGan(), dZ = bazi.getDayZhi();
-      const hG = bazi.getTimeGan(), hZ = bazi.getTimeZhi();
-
-      const prevJieQi = lunar.getPrevJieQi(true);
-      const jieqiName = prevJieQi ? prevJieQi.getName() : '未知';
-      const isYang = YANG_JIEQI.has(jieqiName);
-
+      const fp = OfflineLunar.getFourPillars(y, m, d, hh, mm);
+      const dtFix = new Date(Date.UTC(y, m - 1, d + (hh === 23 ? 1 : 0)));
+      const lnFixed = OfflineLunar.solarToLunar(dtFix.getUTCFullYear(), dtFix.getUTCMonth() + 1, dtFix.getUTCDate());
+      const jieqi = OfflineLunar.getPrevJieQiName(fp.jd);
+      const isYang = YANG_JIEQI.has(jieqi);
+      const yG = STEMS[fp.yS], yZ = BRANCHES[fp.yB];
+      const mG = STEMS[fp.mS], mZ = BRANCHES[fp.mB];
+      const dG = STEMS[fp.dS], dZ = BRANCHES[fp.dB];
+      const hG = STEMS[fp.hS], hZ = BRANCHES[fp.hB];
       // 阴盘局数：(年支数 + 农历月数 + 农历日数 + 时支数) % 9 || 9
-      const yZhiNum = BRANCHES.indexOf(yZ) + 1;
-      const lMonth = Math.abs(lunar.getMonth());
-      const lDay = lunar.getDay();
-      const hZhiNum = BRANCHES.indexOf(hZ) + 1;
-      const sum = yZhiNum + lMonth + lDay + hZhiNum;
+      const sum = (fp.yB + 1) + lnFixed.month + lnFixed.day + (fp.hB + 1);
       const ju = (sum % 9) || 9;
-
-      const lunarMonthStr = (lunar.getMonth() < 0 ? '闰' : '') + lunar.getMonthInChinese() + '月';
-      const lunarText = `${lunar.getYearInChinese()}年 农历${lunarMonthStr}${lunar.getDayInChinese()} ${hZ}时`;
-
-      return {
-        datetime: datetimeStr,
-        lunarText,
-        jieqi: jieqiName,
-        isYang,
-        ju,
-        pillars: { yG, yZ, mG, mZ, dG, dZ, hG, hZ }
-      };
+      const lunarText = `${lnFixed.year}年 农历${lnFixed.monthName}${lnFixed.dayName} ${hZ}时`;
+      return { datetime: datetimeStr, lunarText, jieqi, isYang, ju, pillars: { yG, yZ, mG, mZ, dG, dZ, hG, hZ } };
     }
 
-    // 核心阴盘排盘函数（接收确定好的阴阳遁、局数与四柱，输出完整9宫数据结构）
     function buildYinPanChart(params, nianmingVal, question) {
       const { isYang, ju, pillars, datetime, lunarText, jieqi } = params;
       const xun = getXunInfo(pillars.hG, pillars.hZ);
       const horse = getHorseInfo(pillars.hZ);
 
-      // 1. 排地盘九宫
       const earthSingle = {};
       for (let i = 0; i < 9; i++) {
-        const p = isYang
-          ? ((ju - 1 + i) % 9) + 1
-          : (((ju - 1 - i) % 9) + 9) % 9 + 1;
+        const p = isYang ? ((ju - 1 + i) % 9) + 1 : (((ju - 1 - i) % 9) + 9) % 9 + 1;
         earthSingle[p] = SEQ_YI[i];
       }
-      const centerStem = earthSingle[5]; // 中五寄坤二
-
-      // 各外宫地盘干数组（坤2带中5寄干）
+      const centerStem = earthSingle[5];
       const earthGroups = {};
-      RING.forEach(p => {
-        earthGroups[p] = (p === 2) ? [earthSingle[2], centerStem] : [earthSingle[p]];
-      });
+      RING.forEach(p => { earthGroups[p] = p === 2 ? [earthSingle[2], centerStem] : [earthSingle[p]]; });
       earthGroups[5] = [centerStem];
 
-      // 2. 找旬首落宫，定值符、值使
       let xunPalace = 1;
-      for (let p = 1; p <= 9; p++) {
-        if (earthSingle[p] === xun.head) { xunPalace = p; break; }
-      }
+      for (let p = 1; p <= 9; p++) if (earthSingle[p] === xun.head) { xunPalace = p; break; }
       const zhiFuStar = ORIG_STAR[xunPalace];
       const zhiShiDoor = ORIG_DOOR[xunPalace];
 
-      // 3. 天盘九星与天盘干（值符随时干）
       const effHourStem = getEffectiveStem(pillars.hG, pillars.hZ);
-      let rawHourStemPalace = 1;
-      for (let p = 1; p <= 9; p++) {
-        if (earthSingle[p] === effHourStem) { rawHourStemPalace = p; break; }
-      }
-      const hourStemPalace = (rawHourStemPalace === 5) ? 2 : rawHourStemPalace;
-      const xunOuterPalace = (xunPalace === 5) ? 2 : xunPalace;
+      let rawHourP = 1;
+      for (let p = 1; p <= 9; p++) if (earthSingle[p] === effHourStem) { rawHourP = p; break; }
+      const hourStemPalace = rawHourP === 5 ? 2 : rawHourP;
+      const xunOuterP = xunPalace === 5 ? 2 : xunPalace;
+      const xunRIdx = RING.indexOf(xunOuterP);
+      const hourRIdx = RING.indexOf(hourStemPalace);
+      const starShift = (hourRIdx - xunRIdx + 8) % 8;
 
-      const xunRingIdx = RING.indexOf(xunOuterPalace);
-      const hourRingIdx = RING.indexOf(hourStemPalace);
-      const starShift = (hourRingIdx - xunRingIdx + 8) % 8;
-
-      const heavenStar = {};
-      const heavenHasQin = {};
-      const heavenStems = {};
+      const heavenStar = {}, heavenHasQin = {}, heavenStems = {};
       let qinLandingPalace = 2;
-
       for (let idx = 0; idx < 8; idx++) {
-        const srcP = RING[idx];
-        const dstP = RING[(idx + starShift) % 8];
+        const srcP = RING[idx], dstP = RING[(idx + starShift) % 8];
         heavenStar[dstP] = ORIG_STAR[srcP];
-        heavenHasQin[dstP] = (srcP === 2);
+        heavenHasQin[dstP] = srcP === 2;
         if (srcP === 2) qinLandingPalace = dstP;
         heavenStems[dstP] = [...earthGroups[srcP]];
       }
       heavenStar[5] = '天禽';
       heavenStems[5] = [centerStem];
 
-      // 4. 八门（值使随时宫，从旬首原宫含中5顺/逆飞 step 步）
-      const rawDoorPalace = isYang
-        ? ((xunPalace - 1 + xun.step) % 9) + 1
-        : (((xunPalace - 1 - xun.step) % 9) + 9) % 9 + 1;
-      const doorTargetPalace = (rawDoorPalace === 5) ? 2 : rawDoorPalace;
-
-      const zhiShiDoorIdx = DOORS_RING.indexOf(zhiShiDoor);
-      const doorTargetRingIdx = RING.indexOf(doorTargetPalace);
+      const rawDoorP = isYang ? ((xunPalace - 1 + xun.step) % 9) + 1 : (((xunPalace - 1 - xun.step) % 9) + 9) % 9 + 1;
+      const doorTargetP = rawDoorP === 5 ? 2 : rawDoorP;
+      const doorIdx = DOORS_RING.indexOf(zhiShiDoor);
+      const doorTargetRIdx = RING.indexOf(doorTargetP);
       const doors = {};
-      for (let i = 0; i < 8; i++) {
-        const dstP = RING[(doorTargetRingIdx + i) % 8];
-        doors[dstP] = DOORS_RING[(zhiShiDoorIdx + i) % 8];
-      }
+      for (let i = 0; i < 8; i++) doors[RING[(doorTargetRIdx + i) % 8]] = DOORS_RING[(doorIdx + i) % 8];
       doors[5] = '';
 
-      // 5. 八神（小值符追大值符，阳顺阴逆）
       const gods = {};
       for (let i = 0; i < 8; i++) {
-        const dstP = isYang
-          ? RING[(hourRingIdx + i) % 8]
-          : RING[(hourRingIdx - i + 8) % 8];
+        const dstP = isYang ? RING[(hourRIdx + i) % 8] : RING[(hourRIdx - i + 8) % 8];
         gods[dstP] = GODS_RING[i];
       }
       gods[5] = '';
 
-      // 6. 隐干 / 暗干（转盘隐干法：时干落值使宫，同地盘序顺转；伏吟时飞宫）
       const hiddenStems = {};
-      if (hourStemPalace !== doorTargetPalace) {
-        const hiddenShift = (doorTargetRingIdx - hourRingIdx + 8) % 8;
-        for (let idx = 0; idx < 8; idx++) {
-          const srcP = RING[idx];
-          const dstP = RING[(idx + hiddenShift) % 8];
-          hiddenStems[dstP] = [...earthGroups[srcP]];
-        }
+      if (hourStemPalace !== doorTargetP) {
+        const hShift = (doorTargetRIdx - hourRIdx + 8) % 8;
+        for (let idx = 0; idx < 8; idx++) hiddenStems[RING[(idx + hShift) % 8]] = [...earthGroups[RING[idx]]];
         hiddenStems[5] = [];
       } else {
-        // 伏吟特例：时干入中5，按阳顺阴逆飞布九宫
-        const startSeqIdx = SEQ_YI.indexOf(effHourStem);
-        const flyMap = {};
+        const startSeq = SEQ_YI.indexOf(effHourStem);
+        const fly = {};
         for (let i = 0; i < 9; i++) {
-          const p = isYang
-            ? ((5 - 1 + i) % 9) + 1
-            : (((5 - 1 - i) % 9) + 9) % 9 + 1;
-          flyMap[p] = SEQ_YI[(startSeqIdx + i) % 9];
+          const p = isYang ? ((5 - 1 + i) % 9) + 1 : (((5 - 1 - i) % 9) + 9) % 9 + 1;
+          fly[p] = SEQ_YI[(startSeq + i) % 9];
         }
-        RING.forEach(p => {
-          hiddenStems[p] = (p === 2) ? [flyMap[2], flyMap[5]] : [flyMap[p]];
-        });
-        hiddenStems[5] = [flyMap[5]];
+        RING.forEach(p => { hiddenStems[p] = p === 2 ? [fly[2], fly[5]] : [fly[p]]; });
+        hiddenStems[5] = [fly[5]];
       }
 
-      // 7. 定位各大核心用神（均取天盘干落宫，含寄干）
       const [nmLabel, nmStem] = (nianmingVal || '甲戌|己').split('|');
-      const effYearStem = getEffectiveStem(pillars.yG, pillars.yZ);
-      const effMonthStem = getEffectiveStem(pillars.mG, pillars.mZ);
-      const effDayStem = getEffectiveStem(pillars.dG, pillars.dZ);
-
-      function findHeavenPalace(targetStem) {
-        for (const p of RING) {
-          if (heavenStems[p].includes(targetStem)) return p;
-        }
-        return 2;
-      }
-      function findEarthPalace(targetStem) {
-        for (const p of RING) {
-          if (earthGroups[p].includes(targetStem)) return p;
-        }
-        return 2;
-      }
+      const effYS = getEffectiveStem(pillars.yG, pillars.yZ);
+      const effMS = getEffectiveStem(pillars.mG, pillars.mZ);
+      const effDS = getEffectiveStem(pillars.dG, pillars.dZ);
+      const findH = st => RING.find(p => heavenStems[p].includes(st)) || 2;
+      const findE = st => RING.find(p => earthGroups[p].includes(st)) || 2;
 
       const yongShenPalaces = {
-        nianming: { palace: findHeavenPalace(nmStem), stem: nmStem, label: nmLabel },
-        year:     { palace: findHeavenPalace(effYearStem), stem: effYearStem, label: pillars.yG + pillars.yZ },
-        month:    { palace: findHeavenPalace(effMonthStem), stem: effMonthStem, label: pillars.mG + pillars.mZ },
-        day:      { palace: findHeavenPalace(effDayStem), stem: effDayStem, label: pillars.dG + pillars.dZ },
-        hour:     { palace: findHeavenPalace(effHourStem), stem: effHourStem, label: pillars.hG + pillars.hZ },
+        nianming: { palace: findH(nmStem), stem: nmStem, label: nmLabel },
+        year:     { palace: findH(effYS), stem: effYS, label: pillars.yG + pillars.yZ },
+        month:    { palace: findH(effMS), stem: effMS, label: pillars.mG + pillars.mZ },
+        day:      { palace: findH(effDS), stem: effDS, label: pillars.dG + pillars.dZ },
+        hour:     { palace: findH(effHourStem), stem: effHourStem, label: pillars.hG + pillars.hZ },
         zhifu:    { palace: hourStemPalace, stem: effHourStem, label: zhiFuStar }
       };
 
-      // 8. 组装 9 宫完整对象（含四害、翻宫、转宫）
       const palaces = {};
       for (let p = 1; p <= 9; p++) {
         const meta = PALACE_META[p];
-        const isCenter = (p === 5);
-
+        const isCenter = p === 5;
         const hStems = heavenStems[p].map(st => ({ stem: st, harm: isCenter ? 'none' : getStemHarm(st, p) }));
         const eStems = earthGroups[p].map(st => ({ stem: st, harm: isCenter ? 'none' : getStemHarm(st, p) }));
         const doorName = doors[p];
@@ -697,395 +1472,216 @@
         const isVoid = !isCenter && xun.voidPalaces.includes(p);
         const isHorse = !isCenter && horse.palace === p;
 
-        // 用神徽章
         const ysBadges = [];
         if (!isCenter) {
-          if (yongShenPalaces.nianming.palace === p) ysBadges.push({ key: 'nianming', text: '年命', cls: 'bg-blue-500/25 text-blue-200 border-blue-400/40' });
-          if (yongShenPalaces.day.palace === p)      ysBadges.push({ key: 'day', text: '日干', cls: 'bg-indigo-500/25 text-indigo-200 border-indigo-400/40' });
-          if (yongShenPalaces.hour.palace === p)     ysBadges.push({ key: 'hour', text: '时干', cls: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40' });
-          if (yongShenPalaces.year.palace === p)     ysBadges.push({ key: 'year', text: '年干', cls: 'bg-zinc-700/70 text-zinc-200 border-zinc-500/40' });
-          if (yongShenPalaces.month.palace === p)    ysBadges.push({ key: 'month', text: '月干', cls: 'bg-zinc-700/70 text-zinc-200 border-zinc-500/40' });
-          if (yongShenPalaces.zhifu.palace === p && ysBadges.length < 2) {
-            ysBadges.push({ key: 'zhifu', text: '值符', cls: 'bg-zinc-700/60 text-zinc-300 border-zinc-600/40' });
-          }
+          if (yongShenPalaces.nianming.palace === p) ysBadges.push({ key: 'nianming', text: '命', full: '年命', cls: 'b-nm' });
+          if (yongShenPalaces.day.palace === p) ysBadges.push({ key: 'day', text: '日', full: '日干', cls: 'b-day' });
+          if (yongShenPalaces.hour.palace === p) ysBadges.push({ key: 'hour', text: '时', full: '时干', cls: 'b-hr' });
+          if (yongShenPalaces.year.palace === p) ysBadges.push({ key: 'year', text: '年', full: '年干', cls: 'b-sub' });
+          if (yongShenPalaces.month.palace === p) ysBadges.push({ key: 'month', text: '月', full: '月干', cls: 'b-sub' });
+          if (yongShenPalaces.zhifu.palace === p && ysBadges.length < 2) ysBadges.push({ key: 'zhifu', text: '符', full: '值符', cls: 'b-sub' });
         }
 
-        // 四害标签汇总
         const harmTags = [];
         if (!isCenter) {
-          hStems.forEach(s => {
-            if (s.harm === 'both') harmTags.push({ text: `${s.stem}刑+墓`, type: 'both', cls: 'bg-sky-500/20 text-sky-300 border-sky-400/40' });
-            else if (s.harm === 'jixing') harmTags.push({ text: `${s.stem}刑`, type: 'jixing', cls: 'bg-purple-500/20 text-purple-300 border-purple-400/40' });
-            else if (s.harm === 'rumu') harmTags.push({ text: `${s.stem}墓`, type: 'rumu', cls: 'bg-amber-500/20 text-amber-300 border-amber-400/40' });
+          [...hStems, ...eStems].forEach(s => {
+            if (s.harm === 'both') harmTags.push({ text: s.stem + '刑墓', type: 'both', cls: 'h-both' });
+            else if (s.harm === 'jixing') harmTags.push({ text: s.stem + '刑', type: 'jixing', cls: 'h-jx' });
+            else if (s.harm === 'rumu') harmTags.push({ text: s.stem + '墓', type: 'rumu', cls: 'h-rm' });
           });
-          eStems.forEach(s => {
-            if (s.harm === 'both') harmTags.push({ text: `${s.stem}刑+墓`, type: 'both', cls: 'bg-sky-500/20 text-sky-300 border-sky-400/40' });
-            else if (s.harm === 'jixing') harmTags.push({ text: `${s.stem}刑`, type: 'jixing', cls: 'bg-purple-500/20 text-purple-300 border-purple-400/40' });
-            else if (s.harm === 'rumu') harmTags.push({ text: `${s.stem}墓`, type: 'rumu', cls: 'bg-amber-500/20 text-amber-300 border-amber-400/40' });
-          });
-          if (isMenPo) harmTags.push({ text: '门迫', type: 'menpo', cls: 'bg-rose-500/20 text-rose-300 border-rose-500/40' });
-          if (isVoid) harmTags.push({ text: '空亡○', type: 'void', cls: 'bg-violet-500/20 text-violet-300 border-violet-400/40' });
-          if (isHorse) harmTags.push({ text: `马${horse.branch}`, type: 'horse', cls: 'bg-red-500/20 text-red-300 border-red-500/40' });
+          if (isMenPo) harmTags.push({ text: '门迫', type: 'menpo', cls: 'h-mp' });
+          if (isVoid) harmTags.push({ text: '空亡', type: 'void', cls: 'h-void' });
+          if (isHorse) harmTags.push({ text: '马' + horse.branch, type: 'horse', cls: 'h-horse' });
         }
 
-        const hasSiHai = harmTags.some(t => ['both', 'jixing', 'rumu', 'menpo', 'void'].includes(t.type));
-
-        // 翻宫（暗处伏笔 -> 明面显化）
+        const hasSiHai = harmTags.some(t => t.type !== 'horse');
         let pastPalace, futurePalace, pastLinkText, futureLinkText;
         if (isCenter) {
-          pastPalace = 2;
-          futurePalace = qinLandingPalace;
-          pastLinkText = `中五地盘寄干 ${centerStem} 落坤2宫`;
-          futureLinkText = `天禽星与寄干 ${centerStem} 随天芮落 ${PALACE_META[qinLandingPalace].fullName}`;
+          pastPalace = 2; futurePalace = qinLandingPalace;
+          pastLinkText = `中五寄干${centerStem}落坤2`;
+          futureLinkText = `天禽随天芮落${PALACE_META[qinLandingPalace].name}`;
         } else {
-          const mainH = heavenStems[p][0];
-          const mainE = earthGroups[p][0];
-          pastPalace = findEarthPalace(mainH);
-          futurePalace = findHeavenPalace(mainE);
-          pastLinkText = `天盘${heavenStems[p].join('')} ➔ 地盘${heavenStems[p].join('')}`;
-          futureLinkText = `地盘${earthGroups[p].join('')} ➔ 天盘${earthGroups[p].join('')}`;
+          pastPalace = findE(heavenStems[p][0]);
+          futurePalace = findH(earthGroups[p][0]);
+          pastLinkText = `天${heavenStems[p].join('')}→地${heavenStems[p].join('')}`;
+          futureLinkText = `地${earthGroups[p].join('')}→天${earthGroups[p].join('')}`;
         }
 
         palaces[p] = {
-          id: p,
-          ...meta,
-          isCenter,
-          god: gods[p],
-          star: heavenStar[p],
-          hasQin: !!heavenHasQin[p],
-          door: doorName,
-          isMenPo,
-          heavenStems: hStems,
-          earthStems: eStems,
-          hiddenStems: hiddenStems[p] || [],
-          isVoid,
-          isHorse,
-          horseBranch: horse.branch,
-          ysBadges,
-          harmTags,
-          hasSiHai,
+          id: p, ...meta, isCenter, god: gods[p], star: heavenStar[p], hasQin: !!heavenHasQin[p],
+          door: doorName, isMenPo, heavenStems: hStems, earthStems: eStems, hiddenStems: hiddenStems[p] || [],
+          isVoid, isHorse, horseBranch: horse.branch, ysBadges, harmTags, hasSiHai,
           hasSpecialMark: hasSiHai || isHorse,
           hasYongShen: ysBadges.some(b => ['nianming', 'day', 'hour', 'year', 'month'].includes(b.key)),
-          pastPalace,
-          futurePalace,
-          pastLinkText,
-          futureLinkText,
-          nearVoidPalace: NEAR_VOID_MAP[p],
-          farVoidPalace: FAR_VOID_MAP[p]
+          pastPalace, futurePalace, pastLinkText, futureLinkText,
+          nearVoidPalace: NEAR_VOID_MAP[p], farVoidPalace: FAR_VOID_MAP[p]
         };
       }
 
       return {
-        datetime,
-        lunarText,
-        jieqi,
-        isYang,
-        ju,
-        pillars,
-        xun,
-        zhiFuStar,
-        zhiShiDoor,
-        horse,
-        centerStem,
-        qinLandingPalace,
-        nianmingVal,
-        question: question || '综合局势推演',
-        yongShenPalaces,
-        palaces
+        datetime, lunarText, jieqi, isYang, ju, pillars, xun, zhiFuStar, zhiShiDoor, horse,
+        centerStem, qinLandingPalace, nianmingVal, question: question || '综合局势推演',
+        yongShenPalaces, palaces
       };
     }
 
-    /* =========================================================================
-       3. 动态白话综合直读生成器
-       ========================================================================= */
-    function generatePalaceReading(chart, pObj) {
-      if (pObj.isCenter) {
-        return `阴盘奇门中五宫不独立落八门与八神。本局中宫地盘寄干为【${chart.centerStem}】，固定寄于西南坤2宫；天盘天禽星与寄干【${chart.centerStem}】随天芮星同落于【${PALACE_META[chart.qinLandingPalace].fullName}】，为其叠加了中正厚重的核心分量。`;
+    function generatePalaceReading(c, p) {
+      if (p.isCenter) {
+        return `中五宫不独立落八门八神。本局中宫地盘寄干【${c.centerStem}】寄坤2宫；天禽星与寄干【${c.centerStem}】随天芮星落【${PALACE_META[c.qinLandingPalace].fullName}】。`;
       }
-
-      const godInfo = GOD_DICT[pObj.god];
-      const starInfo = STAR_DICT[pObj.star];
-      const doorInfo = DOOR_DICT[pObj.door];
-      const hMain = pObj.heavenStems[0].stem;
-      const eMain = pObj.earthStems[0].stem;
-      const hidMain = pObj.hiddenStems[0];
-
-      // 状态定调
+      const gI = GOD_DICT[p.god], sI = STAR_DICT[p.star], dI = DOOR_DICT[p.door];
+      const hM = p.heavenStems[0].stem, eM = p.earthStems[0].stem, hidM = p.hiddenStems[0];
       let statusLead = '';
-      if (!pObj.hasSiHai) {
-        statusLead = `本宫无击刑、门迫、入墓与空亡，属于能量顺畅、发挥不受阻的干净宫位。`;
+      if (!p.hasSiHai) {
+        statusLead = '本宫无击刑、门迫、入墓与空亡，属于能量顺畅的干净宫位。';
       } else {
         const issues = [];
-        const hasJX = pObj.harmTags.some(t => t.type === 'jixing' || t.type === 'both');
-        const hasRM = pObj.harmTags.some(t => t.type === 'rumu' || t.type === 'both');
-        if (hasJX) issues.push('存在击刑（核心痛点，易拧巴受损或遇强硬阻隔）');
-        if (pObj.isMenPo) issues.push(`${pObj.door}门迫（能量施展不开、费力内耗）`);
-        if (hasRM) issues.push('天干入墓（信息或能力暂时被罩住、闷在内部打转）');
-        if (pObj.isVoid) {
-          issues.push(pObj.isHorse
-            ? '逢空亡但有马星同宫冲空（“马星冲空，不空反动”，行动起来立刻破虚变实）'
-            : '逢空亡（当下心里没底或实情转移，建议切换“空亡转宫”查看深层去向）');
-        }
-        statusLead = `本宫带有四害提示：${issues.join('；')}。`;
+        if (p.harmTags.some(t => t.type === 'jixing' || t.type === 'both')) issues.push('击刑（核心痛点，易拧巴受损）');
+        if (p.isMenPo) issues.push(`${p.door}门迫（能量施展不开、费力内耗）`);
+        if (p.harmTags.some(t => t.type === 'rumu' || t.type === 'both')) issues.push('入墓（能力或信息被罩住、难发力）');
+        if (p.isVoid) issues.push(p.isHorse ? '空亡逢马星冲空（动则破虚变实）' : '空亡（可切换“空亡转宫”查深层去向）');
+        statusLead = `本宫四害提示：${issues.join('；')}。`;
       }
-
-      // 核心象意串联
-      const starPhrase = pObj.hasSiHai ? starInfo.harm : starInfo.normal;
-      const doorPhrase = pObj.isMenPo ? doorInfo.po : doorInfo.normal;
-      const godPhrase = pObj.hasSiHai ? godInfo.harm : godInfo.normal;
-
-      const coreReading = `从上到下直读：顶层【${pObj.god}】配【${pObj.star}${pObj.hasQin ? '(带天禽)' : ''}】，呈现出${godInfo.short}与${starInfo.short}的基调（${starPhrase}）；人盘落【${pObj.door}】，具体行动状态表现为${doorPhrase}。`;
-      const stemReading = `表象天盘【${pObj.heavenStems.map(x => x.stem).join('')}】主${STEM_DICT[hMain].heaven}；根基地盘【${pObj.earthStems.map(x => x.stem).join('')}】主${STEM_DICT[eMain].earth}；暗处隐干【${pObj.hiddenStems.join('')}】透露出潜台词：${hidMain ? STEM_DICT[hidMain].hidden : '暂无'}。`;
-
-      let horseNote = '';
-      if (pObj.isHorse && !pObj.isVoid) {
-        horseNote = ` 宫外挂有【马星(${pObj.horseBranch})】，主变动提速与行动破局，不宜坐等。`;
-      }
-
-      return `${statusLead}${coreReading}${stemReading}${horseNote}`;
+      const sTxt = p.hasSiHai ? sI.harm : sI.normal;
+      const dTxt = p.isMenPo ? dI.po : dI.normal;
+      return `${statusLead}顶层【${p.god}】配【${p.star}${p.hasQin ? '(带天禽)' : ''}】呈${gI.short}与${sI.short}之象（${sTxt}）；【${p.door}】表现为${dTxt}。天盘【${p.heavenStems.map(x => x.stem).join('')}】主${STEM_DICT[hM].heaven}；地盘【${p.earthStems.map(x => x.stem).join('')}】主${STEM_DICT[eM].earth}；暗处隐干【${p.hiddenStems.join('')}】暗示：${hidM ? STEM_DICT[hidM].hidden : '暂无'}。${p.isHorse && !p.isVoid ? `外挂马星(${p.horseBranch})主变动提速、宜主动破局。` : ''}`;
     }
 
     /* =========================================================================
-       4. 应用状态与渲染逻辑
+       3. 状态与渲染
        ========================================================================= */
     const state = {
       chart: null,
       selectedPalace: 3,
-      filterMode: 'all',     // all | yongshen | harms
-      traceMode: 'fangong',  // fangong | void | off
-      rightTab: 'detail',    // detail | months
+      filterMode: 'all',
+      traceMode: 'fangong',
+      rightTab: 'detail',
       history: []
     };
-
     const STORAGE_KEY = 'yinpan_qimen_history_v1';
 
     function showToast(msg, type = 'info') {
-      const container = document.getElementById('toast-container');
+      const wrap = document.getElementById('toast-container');
       const el = document.createElement('div');
-      const colors = {
-        info: 'bg-[#22252e] border-zinc-600 text-zinc-100',
-        success: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
-        error: 'bg-rose-950/90 border-rose-500/50 text-rose-200'
-      };
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs shadow-2xl backdrop-blur-md animate-fade-slide ${colors[type] || colors.info}`;
+      el.className = `toast-item ${type}`;
       el.textContent = msg;
-      container.appendChild(el);
+      wrap.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
         el.style.transform = 'translateY(-4px)';
-        el.style.transition = 'all 0.25s ease';
         setTimeout(() => el.remove(), 260);
-      }, 2600);
+      }, 2200);
     }
 
-    function getStemColorClass(harm) {
-      if (harm === 'both') return 'text-sky-400 font-semibold';
-      if (harm === 'jixing') return 'text-purple-400 font-semibold';
-      if (harm === 'rumu') return 'text-amber-400 font-semibold';
-      return 'text-zinc-100';
+    function stemCls(harm) {
+      if (harm === 'both') return 'stem-both';
+      if (harm === 'jixing') return 'stem-jixing';
+      if (harm === 'rumu') return 'stem-rumu';
+      return 'stem-ok';
     }
 
-    // 渲染顶部元数据信息条
-    function renderMetaStrip() {
+    function renderMeta() {
       const c = state.chart;
       document.getElementById('dun-badge').textContent = `${c.isYang ? '阳遁' : '阴遁'} ${c.ju} 局`;
+      document.getElementById('question-strip-text').textContent = `${c.question}（${c.datetime.replace('T', ' ')}）`;
       const items = [
-        { label: '农历 / 节气', val: `${c.jieqi} · ${c.lunarText.replace(/^.*?农历/, '农历')}` },
-        { label: '四柱干支', val: `${c.pillars.yG}${c.pillars.yZ} ${c.pillars.mG}${c.pillars.mZ} ${c.pillars.dG}${c.pillars.dZ} ${c.pillars.hG}${c.pillars.hZ}` },
-        { label: '旬首 / 局数', val: `${c.xun.name} · ${c.isYang ? '阳' : '阴'}${c.ju}局` },
-        { label: '值符 / 值使', val: `${c.zhiFuStar} / ${c.zhiShiDoor}` },
-        { label: '马星', val: `${c.horse.branch} (${PALACE_META[c.horse.palace].name})` },
-        { label: '旬空', val: `${c.xun.voidBranches} (${c.xun.voidPalaces.map(p => PALACE_META[p].name).join('、')})` },
-        { label: '年命落宫', val: `${c.yongShenPalaces.nianming.label}(${c.yongShenPalaces.nianming.stem}) ➔ ${PALACE_META[c.yongShenPalaces.nianming.palace].name}` },
-        { label: '日干 / 时干', val: `${PALACE_META[c.yongShenPalaces.day.palace].name} / ${PALACE_META[c.yongShenPalaces.hour.palace].name}` }
+        { l: '节气 / 农历', v: `${c.jieqi} · ${c.lunarText.replace(/^.*?农历/, '')}`, span: true },
+        { l: '四柱干支', v: `${c.pillars.yG}${c.pillars.yZ} ${c.pillars.mG}${c.pillars.mZ} ${c.pillars.dG}${c.pillars.dZ} ${c.pillars.hG}${c.pillars.hZ}`, span: true },
+        { l: '旬首 / 局', v: `${c.xun.name}·${c.isYang ? '阳' : '阴'}${c.ju}` },
+        { l: '值符 / 使', v: `${c.zhiFuStar}/${c.zhiShiDoor}` },
+        { l: '马星 / 旬空', v: `${c.horse.branch}(${PALACE_META[c.horse.palace].name}) ${c.xun.voidBranches}` },
+        { l: '年命/日/时', v: `${PALACE_META[c.yongShenPalaces.nianming.palace].name}·${PALACE_META[c.yongShenPalaces.day.palace].name}·${PALACE_META[c.yongShenPalaces.hour.palace].name}` }
       ];
-      document.getElementById('meta-strip').innerHTML = items.map(it => `
-        <div class="bg-[#121318] border border-[#24262f] rounded-xl px-2.5 py-2">
-          <div class="text-[10px] text-zinc-500">${it.label}</div>
-          <div class="text-xs text-zinc-200 font-medium truncate mt-0.5" title="${it.val}">${it.val}</div>
-        </div>
-      `).join('');
+      document.getElementById('meta-strip').innerHTML = items.map(it =>
+        `<div class="meta-item${it.span ? ' meta-span-2' : ''}"><div class="meta-lbl">${it.l}</div><div class="meta-val" title="${it.v}">${it.v}</div></div>`
+      ).join('');
     }
 
-    // 渲染筛选与推演按钮激活样式
     function renderControls() {
-      document.querySelectorAll('.filter-btn').forEach(btn => {
-        const active = btn.dataset.filter === state.filterMode;
-        btn.className = `filter-btn px-3 py-1 rounded-full text-xs font-medium border transition ${
-          active
-            ? 'bg-blue-600/25 border-blue-500 text-blue-200'
-            : 'bg-[#121318] border-[#2b2e38] text-zinc-400 hover:text-zinc-200'
-        }`;
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        b.classList.toggle('f-active', b.dataset.filter === state.filterMode);
       });
-      document.querySelectorAll('.trace-btn').forEach(btn => {
-        const active = btn.dataset.trace === state.traceMode;
-        btn.className = `trace-btn px-3 py-1 rounded-full text-xs font-medium border transition ${
-          active
-            ? 'bg-indigo-600/25 border-indigo-400 text-indigo-200'
-            : 'bg-[#121318] border-[#2b2e38] text-zinc-400 hover:text-zinc-200'
-        }`;
+      document.querySelectorAll('.trace-btn').forEach(b => {
+        b.classList.toggle('t-active', b.dataset.trace === state.traceMode);
       });
-
-      const tabD = document.getElementById('tab-detail');
-      const tabM = document.getElementById('tab-months');
-      const panelD = document.getElementById('panel-detail');
-      const panelM = document.getElementById('panel-months');
-      if (state.rightTab === 'detail') {
-        tabD.className = 'flex-1 py-1.5 rounded-lg text-xs font-medium transition bg-[#252832] text-white shadow-sm';
-        tabM.className = 'flex-1 py-1.5 rounded-lg text-xs font-medium transition text-zinc-400 hover:text-zinc-200';
-        panelD.classList.remove('hidden');
-        panelM.classList.add('hidden');
-      } else {
-        tabM.className = 'flex-1 py-1.5 rounded-lg text-xs font-medium transition bg-[#252832] text-white shadow-sm';
-        tabD.className = 'flex-1 py-1.5 rounded-lg text-xs font-medium transition text-zinc-400 hover:text-zinc-200';
-        panelM.classList.remove('hidden');
-        panelD.classList.add('hidden');
-      }
+      const isD = state.rightTab === 'detail';
+      document.getElementById('tab-detail').classList.toggle('active', isD);
+      document.getElementById('tab-months').classList.toggle('active', !isD);
+      document.getElementById('panel-detail').classList.toggle('hidden', !isD);
+      document.getElementById('panel-months').classList.toggle('hidden', isD);
     }
 
-    // 渲染左侧洛书九宫格
     function renderGrid() {
-      const c = state.chart;
-      const sel = c.palaces[state.selectedPalace];
-      const gridEl = document.getElementById('luoshu-grid');
-
-      // 计算当前需要高亮追踪的目标宫
-      const traceBadges = {}; // palaceId -> array of { cls, cardCls, text }
-      function addTrace(pid, cardCls, badgeCls, text) {
-        if (!traceBadges[pid]) traceBadges[pid] = { cardCls, badges: [] };
-        traceBadges[pid].badges.push({ cls: badgeCls, text });
-      }
-
+      const c = state.chart, sel = c.palaces[state.selectedPalace];
+      const traceMap = {};
+      const addTr = (pid, cardCls, trCls, txt) => {
+        if (!traceMap[pid]) traceMap[pid] = { cardCls, pills: [] };
+        traceMap[pid].pills.push({ trCls, txt });
+      };
       if (state.traceMode === 'fangong') {
-        if (sel.pastPalace !== sel.id) {
-          addTrace(sel.pastPalace, 'palace-past', 'bg-sky-500/20 text-sky-300 border-sky-400/40', '← 过去(天找地)');
-        }
-        if (sel.futurePalace !== sel.id) {
-          addTrace(sel.futurePalace, 'palace-future', 'bg-amber-500/20 text-amber-300 border-amber-400/40', '未来(地找天) →');
-        }
+        if (sel.pastPalace !== sel.id) addTr(sel.pastPalace, 'palace-past', 'tr-past', '←过去');
+        if (sel.futurePalace !== sel.id) addTr(sel.futurePalace, 'palace-future', 'tr-fut', '未来→');
       } else if (state.traceMode === 'void') {
-        // 如果当前选中空亡宫，高亮它的近空/远空；否则高亮盘中所有空亡宫的转宫指向
-        const voidSource = sel.isVoid ? sel : c.palaces[c.xun.voidPalaces[0]];
-        if (voidSource && !voidSource.isCenter) {
-          addTrace(voidSource.nearVoidPalace, 'palace-near-void', 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40', `近空(由${voidSource.name}) →`);
-          addTrace(voidSource.farVoidPalace, 'palace-far-void', 'bg-violet-500/20 text-violet-300 border-violet-400/40', `远空(由${voidSource.name}) →`);
+        const src = sel.isVoid ? sel : c.palaces[c.xun.voidPalaces[0]];
+        if (src && !src.isCenter) {
+          addTr(src.nearVoidPalace, 'palace-near-void', 'tr-near', `近空←${src.name}`);
+          addTr(src.farVoidPalace, 'palace-far-void', 'tr-far', `远空←${src.name}`);
         }
       }
 
+      const gridEl = document.getElementById('luoshu-grid');
       gridEl.innerHTML = GRID_ORDER.map(pId => {
         const p = c.palaces[pId];
         const isSel = pId === state.selectedPalace;
-        const tInfo = traceBadges[pId];
-
-        // 视角过滤暗化逻辑
-        let dimmed = false;
-        if (!isSel && !tInfo) {
-          if (state.filterMode === 'yongshen' && !p.hasYongShen) dimmed = true;
-          if (state.filterMode === 'harms' && !p.hasSpecialMark) dimmed = true;
+        const tr = traceMap[pId];
+        let dim = false;
+        if (!isSel && !tr) {
+          if (state.filterMode === 'yongshen' && !p.hasYongShen) dim = true;
+          if (state.filterMode === 'harms' && !p.hasSpecialMark) dim = true;
         }
-
-        const cardBorderCls = isSel
-          ? 'palace-selected'
-          : (tInfo ? tInfo.cardCls : 'border-[#292c36] hover:border-[#3e4252]');
-
+        const cls = ['palace-card', isSel ? 'palace-selected' : (tr ? tr.cardCls : ''), dim ? 'palace-dimmed' : ''].join(' ');
         if (p.isCenter) {
-          return `
-            <button data-palace="5" class="palace-card text-left rounded-2xl p-2.5 sm:p-3 bg-[#1c1d23] border ${cardBorderCls} ${dimmed ? 'palace-dimmed' : ''} flex flex-col justify-between min-h-[152px] sm:min-h-[176px]">
-              <div class="flex items-center justify-between gap-1">
-                <div class="flex items-baseline gap-1">
-                  <span class="text-xs sm:text-sm font-semibold text-white">中5</span>
-                  <span class="text-[10px] text-zinc-400">土</span>
-                </div>
-                <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-zinc-800 text-zinc-300 border border-zinc-700">寄宫</span>
-              </div>
-              <div class="my-2 grid grid-cols-2 gap-1 text-[11px] sm:text-xs">
-                <div class="space-y-1 text-zinc-400">
-                  <div>中枢寄干</div>
-                  <div class="text-zinc-200 font-medium">${c.centerStem} 寄坤2</div>
-                </div>
-                <div class="text-right space-y-1">
-                  <div class="text-zinc-200 font-medium">天禽星</div>
-                  <div class="text-[11px] text-zinc-400">飞${PALACE_META[c.qinLandingPalace].name}</div>
-                </div>
-              </div>
-              <div class="flex items-center justify-between text-[10px] pt-1.5 border-t border-[#262933]">
-                <span class="text-zinc-500">无隐干</span>
-                <span class="px-1.5 py-0.5 rounded bg-zinc-800/80 text-zinc-400">随天芮同参</span>
-              </div>
-            </button>
-          `;
+          return `<button type="button" data-palace="5" class="${cls}">
+            <div class="p-head"><div class="p-title-wrap"><span class="p-name">中5</span><span class="p-el">土</span></div><span class="badge b-sub">寄</span></div>
+            <div class="p-mid">
+              <div class="p-left"><div class="p-god">寄干</div><div class="p-stems"><span class="stem-ok">${c.centerStem}</span></div><div class="p-god">寄坤2</div></div>
+              <div class="p-right"><div class="p-star">天禽</div><div class="p-god">飞${PALACE_META[c.qinLandingPalace].name}</div></div>
+            </div>
+            <div class="p-foot"><span class="p-hidden">中枢</span><span class="h-tag h-none">随芮</span></div>
+          </button>`;
         }
+        const ysHtml = p.ysBadges.slice(0, 2).map(b => `<span class="badge ${b.cls}">${b.text}</span>`).join('');
+        const hHtml = p.harmTags.length === 0
+          ? `<span class="h-tag h-none">顺</span>`
+          : p.harmTags.slice(0, 2).map(t => `<span class="h-tag ${t.cls}">${t.text}</span>`).join('');
+        const trHtml = `<div class="p-trace-row">${tr ? tr.pills.map(x => `<span class="tr-pill ${x.trCls}">${x.txt}</span>`).join('') : ''}</div>`;
 
-        // 天盘干 HTML
-        const hStemHtml = p.heavenStems.map((s, idx) =>
-          `<span class="${getStemColorClass(s.harm)} ${idx > 0 ? 'text-[11px] opacity-90' : ''}">${s.stem}</span>`
-        ).join('');
-        // 地盘干 HTML
-        const eStemHtml = p.earthStems.map((s, idx) =>
-          `<span class="${getStemColorClass(s.harm)} ${idx > 0 ? 'text-[11px] opacity-90' : ''}">${s.stem}</span>`
-        ).join('');
-        // 门样式
-        const doorCls = p.isMenPo ? 'text-rose-400 font-semibold' : 'text-zinc-100';
-
-        // 顶部用神徽章（最多展示2个保持整洁，完整版见右侧）
-        const ysHtml = p.ysBadges.slice(0, 2).map(b =>
-          `<span class="text-[10px] px-1.5 py-0.5 rounded-full border leading-none ${b.cls}">${b.text}</span>`
-        ).join('');
-
-        // 底部状态胶囊
-        let statusHtml = '';
-        if (p.harmTags.length === 0) {
-          statusHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-zinc-800/90 text-zinc-400 border border-zinc-700/60">无四害</span>`;
-        } else {
-          statusHtml = p.harmTags.slice(0, 2).map(t =>
-            `<span class="text-[10px] px-1.5 py-0.5 rounded-md border leading-none ${t.cls}">${t.text}</span>`
-          ).join('');
-        }
-
-        // 追踪徽章（过去/未来/空亡转宫）
-        const traceHtml = tInfo
-          ? `<div class="mt-1.5 flex flex-wrap gap-1">${tInfo.badges.map(b =>
-              `<span class="text-[10px] px-1.5 py-0.5 rounded-md border font-medium leading-tight ${b.cls}">${b.text}</span>`
-            ).join('')}</div>`
-          : '';
-
-        return `
-          <button data-palace="${p.id}" class="palace-card text-left rounded-2xl p-2.5 sm:p-3 bg-[#1c1d23] border ${cardBorderCls} ${dimmed ? 'palace-dimmed' : ''} flex flex-col justify-between min-h-[152px] sm:min-h-[176px]">
-            <!-- 顶栏：宫名五行 + 用神 -->
-            <div class="flex items-start justify-between gap-1">
-              <div class="flex items-baseline gap-1 shrink-0">
-                <span class="text-xs sm:text-sm font-semibold text-white">${p.name}</span>
-                <span class="text-[10px] text-zinc-400">${p.element}</span>
-              </div>
-              <div class="flex flex-wrap justify-end gap-1">${ysHtml}</div>
+        return `<button type="button" data-palace="${p.id}" class="${cls}">
+          <div class="p-head">
+            <div class="p-title-wrap"><span class="p-name">${p.name}</span><span class="p-el">${p.element}</span></div>
+            <div class="p-ys-wrap">${ysHtml}</div>
+          </div>
+          <div class="p-mid">
+            <div class="p-left">
+              <div class="p-god">${p.god}</div>
+              <div class="p-stems">${p.heavenStems.map((s, i) => `<span class="${stemCls(s.harm)}${i ? ' p-stem-sub' : ''}">${s.stem}</span>`).join('')}</div>
+              <div class="p-stems">${p.earthStems.map((s, i) => `<span class="${stemCls(s.harm)}${i ? ' p-stem-sub' : ''}">${s.stem}</span>`).join('')}</div>
             </div>
-
-            <!-- 中栏：标准左干神、右星门 -->
-            <div class="my-2 grid grid-cols-2 gap-1 items-center">
-              <div class="space-y-0.5">
-                <div class="text-[11px] text-zinc-400">${p.god}</div>
-                <div class="text-xs sm:text-sm tracking-wide flex items-center gap-0.5">${hStemHtml}</div>
-                <div class="text-xs sm:text-sm tracking-wide flex items-center gap-0.5">${eStemHtml}</div>
-              </div>
-              <div class="text-right space-y-1">
-                <div class="text-xs sm:text-sm font-medium text-zinc-100">${p.star}${p.hasQin ? '<span class="text-[10px] text-amber-300/90 ml-0.5">禽</span>' : ''}</div>
-                <div class="text-xs sm:text-sm ${doorCls}">${p.door}</div>
-              </div>
+            <div class="p-right">
+              <div class="p-star">${p.star}${p.hasQin ? '<span class="p-qin">禽</span>' : ''}</div>
+              <div class="p-door${p.isMenPo ? ' is-po' : ''}">${p.door}</div>
             </div>
-
-            <!-- 底栏：隐干 + 状态胶囊 -->
-            <div>
-              <div class="flex items-center justify-between gap-1 pt-1.5 border-t border-[#262933]">
-                <span class="text-[10px] sm:text-[11px] text-zinc-400 shrink-0">隐${p.hiddenStems.join('')}</span>
-                <div class="flex flex-wrap justify-end gap-1">${statusHtml}</div>
-              </div>
-              ${traceHtml}
+          </div>
+          <div>
+            <div class="p-foot">
+              <span class="p-hidden">隐${p.hiddenStems.join('')}</span>
+              <div class="p-tags">${hHtml}</div>
             </div>
-          </button>
-        `;
+            ${trHtml}
+          </div>
+        </button>`;
       }).join('');
 
-      // 绑定点击选择宫位
       gridEl.querySelectorAll('button[data-palace]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.selectedPalace = Number(btn.dataset.palace);
@@ -1094,200 +1690,67 @@
       });
     }
 
-    // 渲染右侧 Tab 1：单宫直读与翻宫
-    function renderDetailPanel() {
-      const c = state.chart;
-      const p = c.palaces[state.selectedPalace];
-      const container = document.getElementById('panel-detail');
+    function renderDetail() {
+      const c = state.chart, p = c.palaces[state.selectedPalace];
+      const ysHtml = p.ysBadges.map(b => `<span class="badge ${b.cls}">${b.full}</span>`).join('');
+      const harmHtml = p.harmTags.length
+        ? p.harmTags.map(t => `<span class="h-tag ${t.cls}">${t.text}</span>`).join('')
+        : `<span class="h-tag h-none">${p.isCenter ? '中枢寄宫' : '无四害'}</span>`;
 
-      const ysBadgesHtml = p.ysBadges.map(b =>
-        `<span class="text-[11px] px-2 py-0.5 rounded-full border ${b.cls}">${b.text}</span>`
-      ).join('');
-
-      const harmSummaryHtml = p.harmTags.length > 0
-        ? p.harmTags.map(t => `<span class="text-[11px] px-2 py-0.5 rounded-full border ${t.cls}">${t.text}</span>`).join('')
-        : `<span class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700">${p.isCenter ? '中枢寄宫' : '无四害'}</span>`;
-
-      // 六符号速解小卡
-      let sixCardsHtml = '';
+      let sixHtml = '';
       if (!p.isCenter) {
-        const gDict = GOD_DICT[p.god];
-        const sDict = STAR_DICT[p.star];
-        const dDict = DOOR_DICT[p.door];
-        const hMain = p.heavenStems[0];
-        const eMain = p.earthStems[0];
-        const hidMain = p.hiddenStems[0];
-
+        const gI = GOD_DICT[p.god], sI = STAR_DICT[p.star], dI = DOOR_DICT[p.door];
+        const hM = p.heavenStems[0], eM = p.earthStems[0], hidM = p.hiddenStems[0];
         const cards = [
-          {
-            label: '八神 · 心念磁场',
-            title: `${p.god} · ${gDict.short}`,
-            desc: p.hasSiHai ? gDict.harm : gDict.normal,
-            accent: 'text-zinc-100'
-          },
-          {
-            label: '九星 · 天性趋势',
-            title: `${p.star}${p.hasQin ? '禽' : ''} · ${sDict.short}`,
-            desc: p.hasSiHai ? sDict.harm : sDict.normal,
-            accent: 'text-zinc-100'
-          },
-          {
-            label: '八门 · 行动处境',
-            title: `${p.door}${p.isMenPo ? '(门迫)' : ''} · ${dDict.short}`,
-            desc: p.isMenPo ? dDict.po : dDict.normal,
-            accent: p.isMenPo ? 'text-rose-400' : 'text-zinc-100'
-          },
-          {
-            label: '天盘 · 明面表象',
-            title: `${p.heavenStems.map(x => x.stem).join('')} · ${STEM_DICT[hMain.stem].short}`,
-            desc: STEM_DICT[hMain.stem].heaven,
-            accent: getStemColorClass(hMain.harm)
-          },
-          {
-            label: '地盘 · 根基伏笔',
-            title: `${p.earthStems.map(x => x.stem).join('')} · ${STEM_DICT[eMain.stem].short}`,
-            desc: STEM_DICT[eMain.stem].earth,
-            accent: getStemColorClass(eMain.harm)
-          },
-          {
-            label: '隐干 · 暗处潜台词',
-            title: `${p.hiddenStems.join('')} · ${hidMain ? STEM_DICT[hidMain].short : '无'}`,
-            desc: hidMain ? STEM_DICT[hidMain].hidden : '无隐干',
-            accent: 'text-zinc-200'
-          }
+          { l: '八神·心念', t: `${p.god} · ${gI.short}`, d: p.hasSiHai ? gI.harm : gI.normal, c: '' },
+          { l: '九星·天性', t: `${p.star}${p.hasQin ? '禽' : ''} · ${sI.short}`, d: p.hasSiHai ? sI.harm : sI.normal, c: '' },
+          { l: '八门·处境', t: `${p.door}${p.isMenPo ? '(迫)' : ''} · ${dI.short}`, d: p.isMenPo ? dI.po : dI.normal, c: p.isMenPo ? 'color:#fb7185' : '' },
+          { l: '天盘·表象', t: `${p.heavenStems.map(x => x.stem).join('')} · ${STEM_DICT[hM.stem].short}`, d: STEM_DICT[hM.stem].heaven, c: '' },
+          { l: '地盘·根基', t: `${p.earthStems.map(x => x.stem).join('')} · ${STEM_DICT[eM.stem].short}`, d: STEM_DICT[eM.stem].earth, c: '' },
+          { l: '隐干·暗意', t: `${p.hiddenStems.join('')} · ${hidM ? STEM_DICT[hidM].short : '无'}`, d: hidM ? STEM_DICT[hidM].hidden : '无', c: '' }
         ];
-
-        sixCardsHtml = `
-          <div class="bg-[#131419] border border-[#252832] rounded-2xl p-3.5 space-y-2.5">
-            <div class="text-xs font-medium text-zinc-400">盘面六符号速解</div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              ${cards.map(cd => `
-                <div class="bg-[#1b1d24] border border-[#282b36] rounded-xl p-2.5 space-y-1">
-                  <div class="text-[10px] text-zinc-500">${cd.label}</div>
-                  <div class="text-xs font-semibold ${cd.accent}">${cd.title}</div>
-                  <div class="text-[11px] text-zinc-400 leading-relaxed">${cd.desc}</div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        `;
+        sixHtml = `<div class="sec-box"><div class="sec-title">六符号速解</div><div class="six-grid">${
+          cards.map(k => `<div class="six-item"><div class="six-lbl">${k.l}</div><div class="six-ttl" style="${k.c}">${k.t}</div><div class="six-desc">${k.d}</div></div>`).join('')
+        }</div></div>`;
       }
 
-      // 五行生克关系
       const nmP = PALACE_META[c.yongShenPalaces.nianming.palace];
-      const dayP = PALACE_META[c.yongShenPalaces.day.palace];
-      const hourP = PALACE_META[c.yongShenPalaces.hour.palace];
-
-      const relNM = getElementRelation(p.element, nmP.element);
-      const relDay = getElementRelation(p.element, dayP.element);
-      const relHour = getElementRelation(p.element, hourP.element);
-
+      const dP = PALACE_META[c.yongShenPalaces.day.palace];
+      const hP = PALACE_META[c.yongShenPalaces.hour.palace];
       const relRows = [
-        { target: `年命 (${nmP.name}${nmP.element})`, rel: relNM, same: p.id === c.yongShenPalaces.nianming.palace },
-        { target: `日干 (${dayP.name}${dayP.element})`, rel: relDay, same: p.id === c.yongShenPalaces.day.palace },
-        { target: `时干 (${hourP.name}${hourP.element})`, rel: relHour, same: p.id === c.yongShenPalaces.hour.palace }
+        { k: `年命 (${nmP.name}${nmP.element})`, r: getElementRelation(p.element, nmP.element), same: p.id === c.yongShenPalaces.nianming.palace },
+        { k: `日干 (${dP.name}${dP.element})`, r: getElementRelation(p.element, dP.element), same: p.id === c.yongShenPalaces.day.palace },
+        { k: `时干 (${hP.name}${hP.element})`, r: getElementRelation(p.element, hP.element), same: p.id === c.yongShenPalaces.hour.palace }
       ];
 
-      // 翻宫跳转卡片
-      const pastObj = c.palaces[p.pastPalace];
-      const futObj = c.palaces[p.futurePalace];
-      const isFuYinPast = !p.isCenter && p.pastPalace === p.id;
-      const isFuYinFut = !p.isCenter && p.futurePalace === p.id;
-
-      // 空亡转宫卡片（当前宫位逢空时展示）
-      let voidCardsHtml = '';
+      const pastObj = c.palaces[p.pastPalace], futObj = c.palaces[p.futurePalace];
+      let voidHtml = '';
       if (p.isVoid) {
-        const nearP = c.palaces[p.nearVoidPalace];
-        const farP = c.palaces[p.farVoidPalace];
-        voidCardsHtml = `
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button data-jump="${nearP.id}" class="jump-card text-left bg-[#131d1a] hover:bg-[#162721] border border-emerald-500/35 rounded-xl p-3 transition">
-              <div class="flex items-center justify-between text-xs font-medium text-emerald-300">
-                <span>近空转宫(面测) ➔ ${nearP.fullName}</span>
-                <span>↗</span>
-              </div>
-              <div class="text-[11px] text-zinc-400 mt-1">80% 深层实情转入：${nearP.god} + ${nearP.star} + ${nearP.door}</div>
-            </button>
-            <button data-jump="${farP.id}" class="jump-card text-left bg-[#191624] hover:bg-[#221c33] border border-violet-500/35 rounded-xl p-3 transition">
-              <div class="flex items-center justify-between text-xs font-medium text-violet-300">
-                <span>远空转宫(网测) ➔ ${farP.fullName}</span>
-                <span>↗</span>
-              </div>
-              <div class="text-[11px] text-zinc-400 mt-1">80% 漂移去向转入：${farP.god} + ${farP.star} + ${farP.door}</div>
-            </button>
-          </div>
-        `;
+        const nP = c.palaces[p.nearVoidPalace], fP = c.palaces[p.farVoidPalace];
+        voidHtml = `<button type="button" data-jump="${nP.id}" class="jump-card jump-near"><div class="jump-top c-emerald"><span>近空转宫(面测) → ${nP.fullName}</span><span>↗</span></div><div class="jump-sub">深层实情：${nP.god} + ${nP.star} + ${nP.door}</div></button>`
+          + `<button type="button" data-jump="${fP.id}" class="jump-card jump-far"><div class="jump-top c-violet"><span>远空转宫(网测) → ${fP.fullName}</span><span>↗</span></div><div class="jump-sub">漂移去向：${fP.god} + ${fP.star} + ${fP.door}</div></button>`;
       }
 
-      container.innerHTML = `
-        <!-- 宫位大标题与标签 -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <h2 class="text-lg font-semibold text-white">${p.fullName} · ${p.dir} · ${p.element}</h2>
-            <div class="flex flex-wrap gap-1.5">${ysBadgesHtml}</div>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5">${harmSummaryHtml}</div>
-        </div>
-
-        ${sixCardsHtml}
-
-        <!-- 五行生克 -->
-        <div class="bg-[#131419] border border-[#252832] rounded-2xl p-3.5 space-y-2">
-          <div class="text-xs font-medium text-zinc-400">与核心用神的五行生克（本宫属${p.element}）</div>
-          <div class="space-y-1.5 text-xs">
-            ${relRows.map(r => `
-              <div class="flex items-center justify-between gap-2 bg-[#1b1d24] rounded-lg px-2.5 py-1.5">
-                <span class="text-zinc-300 shrink-0">${r.target}</span>
-                <span class="text-right">
-                  ${r.same
-                    ? '<span class="text-blue-300 font-medium">同宫合一（高度绑定）</span>'
-                    : `<span class="${r.rel.tone} font-medium">${r.rel.type}</span> <span class="text-zinc-400 text-[11px]">· ${r.rel.desc}</span>`
-                  }
-                </span>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <!-- 本宫综合直读 -->
-        <div class="bg-[#131419] border border-[#252832] rounded-2xl p-3.5 space-y-1.5">
-          <div class="text-xs font-medium text-zinc-400">本宫综合直读</div>
-          <p class="text-xs sm:text-[13px] text-zinc-200 leading-relaxed">${generatePalaceReading(c, p)}</p>
-        </div>
-
-        <!-- 翻宫跳转区 -->
-        <div class="space-y-2">
-          <div class="text-xs font-medium text-zinc-400 px-0.5">翻宫推演（点击直接跳转追踪因果）</div>
-          <button data-jump="${pastObj.id}" class="jump-card w-full text-left bg-[#141a24] hover:bg-[#192333] border border-sky-500/35 rounded-xl p-3 transition">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-sky-300">← 翻宫查过去 · ${pastObj.fullName}</span>
-              <span class="text-[11px] text-zinc-300 font-mono">${p.pastLinkText}</span>
-            </div>
-            <div class="text-[11px] text-zinc-400 mt-1">
-              ${isFuYinPast
-                ? '伏吟同宫：天盘与地盘同干，前因一直沉淀在本宫原地酝酿'
-                : `暗处起源：${pastObj.god} + ${pastObj.star} + ${pastObj.door}（点击切至${pastObj.name}查看）`}
-            </div>
-          </button>
-
-          <button data-jump="${futObj.id}" class="jump-card w-full text-left bg-[#1e1b14] hover:bg-[#292317] border border-amber-500/35 rounded-xl p-3 transition">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-amber-300">翻宫查未来 · ${futObj.fullName} →</span>
-              <span class="text-[11px] text-zinc-300 font-mono">${p.futureLinkText}</span>
-            </div>
-            <div class="text-[11px] text-zinc-400 mt-1">
-              ${isFuYinFut
-                ? '伏吟同宫：地盘与天盘同干，短期内仍在本宫延续发酵'
-                : `明面显化：${futObj.god} + ${futObj.star} + ${futObj.door}（点击切至${futObj.name}查看）`}
-            </div>
-          </button>
-
-          ${voidCardsHtml}
-        </div>
+      const el = document.getElementById('panel-detail');
+      el.innerHTML = `
+        <div class="d-head"><h2 class="d-palace-title">${p.fullName} · ${p.dir} · ${p.element}</h2><div class="tag-row">${ysHtml}</div></div>
+        <div class="tag-row">${harmHtml}</div>
+        <div class="sec-box"><div class="sec-title">本宫综合直读</div><p class="reading-text">${generatePalaceReading(c, p)}</p></div>
+        <button type="button" data-jump="${pastObj.id}" class="jump-card jump-past">
+          <div class="jump-top c-sky"><span>← 翻宫查过去 · ${pastObj.fullName}</span><span style="color:#d4d4d8;font-weight:400">${p.pastLinkText}</span></div>
+          <div class="jump-sub">${!p.isCenter && p.pastPalace === p.id ? '伏吟同宫：前因在本宫原地酝酿' : `暗处起源：${pastObj.god} + ${pastObj.star} + ${pastObj.door}`}</div>
+        </button>
+        <button type="button" data-jump="${futObj.id}" class="jump-card jump-fut">
+          <div class="jump-top c-amber"><span>翻宫查未来 · ${futObj.fullName} →</span><span style="color:#d4d4d8;font-weight:400">${p.futureLinkText}</span></div>
+          <div class="jump-sub">${!p.isCenter && p.futurePalace === p.id ? '伏吟同宫：短期仍在本宫发酵' : `明面显化：${futObj.god} + ${futObj.star} + ${futObj.door}`}</div>
+        </button>
+        ${voidHtml}
+        <div class="sec-box"><div class="sec-title">与核心用神生克（本宫属${p.element}）</div>${
+          relRows.map(x => `<div class="rel-row"><span>${x.k}</span><span>${x.same ? '<span class="rel-same">同宫合一</span>' : `<span class="${x.r.cls}">${x.r.type}</span> · ${x.r.desc}`}</span></div>`).join('')
+        }</div>
+        ${sixHtml}
       `;
-
-      // 绑定跳转按钮
-      container.querySelectorAll('.jump-card').forEach(btn => {
+      el.querySelectorAll('.jump-card').forEach(btn => {
         btn.addEventListener('click', () => {
           state.selectedPalace = Number(btn.dataset.jump);
           renderAll();
@@ -1295,155 +1758,95 @@
       });
     }
 
-    // 渲染右侧 Tab 2：十二月流月周期
-    function renderMonthsPanel() {
+    function renderMonths() {
       const c = state.chart;
-      const container = document.getElementById('panel-months');
+      const mZ = c.pillars.mZ;
+      let startIdx = RING.findIndex(pid => PALACE_META[pid].branches.includes(mZ));
+      if (startIdx < 0) startIdx = 0;
+      const nmP = c.yongShenPalaces.nianming.palace, hrP = c.yongShenPalaces.hour.palace;
+      const nmOpp = PALACE_META[nmP].opp, hrOpp = PALACE_META[hrP].opp;
+      const list = Array.from({ length: 8 }, (_, i) => RING[(startIdx + i) % 8]);
 
-      // 找到当前月柱地支对应的起始宫位
-      const curMonthZhi = c.pillars.mZ;
-      let startRingIdx = RING.findIndex(pid => PALACE_META[pid].branches.includes(curMonthZhi));
-      if (startRingIdx < 0) startRingIdx = 0;
-
-      const nmPalace = c.yongShenPalaces.nianming.palace;
-      const hrPalace = c.yongShenPalaces.hour.palace;
-      const nmOpp = PALACE_META[nmPalace].opp;
-      const hrOpp = PALACE_META[hrPalace].opp;
-
-      const orderedPalaces = [];
-      for (let i = 0; i < 8; i++) {
-        orderedPalaces.push(RING[(startRingIdx + i) % 8]);
-      }
-
-      container.innerHTML = `
-        <div class="text-[11px] text-zinc-400 bg-[#131419] border border-[#252832] rounded-xl p-2.5 leading-relaxed">
-          以当前月柱地支 <span class="text-white font-semibold">${curMonthZhi}月</span>（${PALACE_META[RING[startRingIdx]].fullName}）为起点，按节气顺时针推演未来 12 个月节奏。点击任意流月卡可同步高亮左侧宫位。
-        </div>
-        <div class="space-y-2 max-h-[540px] overflow-y-auto pr-1">
-          ${orderedPalaces.map((pid, idx) => {
-            const p = c.palaces[pid];
-            const isSel = pid === state.selectedPalace;
-            const tags = [];
-            if (idx === 0) tags.push('<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/25 text-blue-200 border border-blue-400/40">当令月</span>');
-            if (pid === nmPalace) tags.push('<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">填实年命</span>');
-            if (pid === nmOpp) tags.push('<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">冲实/破墓年命</span>');
-            if (pid === hrPalace && pid !== nmPalace) tags.push('<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">填实时干</span>');
-            if (pid === hrOpp && pid !== nmOpp) tags.push('<span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-400/30">冲实时干</span>');
-            if (p.isHorse) tags.push('<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-400/30">马星动</span>');
-
-            const harmsHtml = p.harmTags.length
-              ? p.harmTags.map(t => `<span class="text-[10px] px-1.5 py-0.5 rounded border ${t.cls}">${t.text}</span>`).join('')
-              : '<span class="text-[10px] text-emerald-400/90">无四害·顺畅</span>';
-
-            return `
-              <button data-month-palace="${pid}" class="month-card w-full text-left rounded-xl p-3 border transition ${
-                isSel ? 'bg-[#1d263b] border-blue-500' : 'bg-[#14151b] hover:bg-[#1a1c24] border-[#252832]'
-              }">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="text-xs font-semibold text-white">${p.monthLabel} · ${p.fullName}</div>
-                  <div class="flex flex-wrap gap-1 justify-end">${tags.join('')}</div>
-                </div>
-                <div class="text-[11px] text-zinc-500 mt-0.5">${p.jieqi}（${p.approx}）</div>
-                <div class="mt-2 flex items-center justify-between gap-2 text-xs">
-                  <span class="text-zinc-200">${p.god} · ${p.star} · ${p.door} · ${p.heavenStems.map(s=>s.stem).join('')}/${p.earthStems.map(s=>s.stem).join('')}</span>
-                  <div class="flex flex-wrap gap-1 justify-end">${harmsHtml}</div>
-                </div>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      `;
-
-      container.querySelectorAll('.month-card').forEach(btn => {
+      const el = document.getElementById('panel-months');
+      el.innerHTML = `<div class="sec-box" style="font-size:11.5px;color:#a1a1aa">以当前 <b style="color:#fff">${mZ}月</b>（${PALACE_META[RING[startIdx]].fullName}）顺时针推演，点卡片联动九宫格。</div>`
+        + `<div class="months-list">${list.map((pid, idx) => {
+          const p = c.palaces[pid];
+          const tags = [];
+          if (idx === 0) tags.push('<span class="badge b-nm">当令</span>');
+          if (pid === nmP) tags.push('<span class="badge b-day">年命</span>');
+          if (pid === nmOpp) tags.push('<span class="h-tag tr-near">冲命</span>');
+          if (pid === hrP && pid !== nmP) tags.push('<span class="badge b-hr">时干</span>');
+          if (pid === hrOpp && pid !== nmOpp) tags.push('<span class="h-tag tr-near">冲时</span>');
+          if (p.isHorse) tags.push('<span class="h-tag h-horse">马动</span>');
+          const harms = p.harmTags.length ? p.harmTags.map(t => `<span class="h-tag ${t.cls}">${t.text}</span>`).join('') : '<span class="h-tag h-none">顺</span>';
+          return `<button type="button" data-mp="${pid}" class="month-card${pid === state.selectedPalace ? ' active' : ''}">
+            <div class="month-top"><span class="month-name">${p.monthLabel} · ${p.fullName}</span><div class="tag-row">${tags.join('')}</div></div>
+            <div class="month-sub">${p.jieqi}（${p.approx}）</div>
+            <div class="month-bot"><span>${p.god}·${p.star}·${p.door}·${p.heavenStems.map(x => x.stem).join('')}/${p.earthStems.map(x => x.stem).join('')}</span><div class="tag-row">${harms}</div></div>
+          </button>`;
+        }).join('')}</div>`;
+      el.querySelectorAll('[data-mp]').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.selectedPalace = Number(btn.dataset.monthPalace);
+          state.selectedPalace = Number(btn.dataset.mp);
           renderGrid();
-          renderMonthsPanel();
+          renderMonths();
         });
       });
     }
 
     function renderAll() {
-      renderMetaStrip();
+      renderMeta();
       renderControls();
       renderGrid();
-      renderDetailPanel();
-      renderMonthsPanel();
+      renderDetail();
+      renderMonths();
     }
 
     /* =========================================================================
-       5. 历史记录管理与文字导出
+       4. 历史记录、复制与弹窗
        ========================================================================= */
     function loadHistory() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        state.history = raw ? JSON.parse(raw) : [];
-      } catch (e) {
-        state.history = [];
-      }
+      try { state.history = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { state.history = []; }
       document.getElementById('history-count').textContent = state.history.length;
     }
-
     function saveCurrentChart() {
       if (!state.chart) return;
       const c = state.chart;
-      const record = {
+      state.history.unshift({
         uid: Date.now(),
-        savedAt: new Date().toLocaleString('zh-CN', { hour12: false }),
-        params: {
-          datetime: c.datetime,
-          lunarText: c.lunarText,
-          jieqi: c.jieqi,
-          isYang: c.isYang,
-          ju: c.ju,
-          pillars: c.pillars
-        },
+        params: { datetime: c.datetime, lunarText: c.lunarText, jieqi: c.jieqi, isYang: c.isYang, ju: c.ju, pillars: c.pillars },
         nianmingVal: c.nianmingVal,
         question: c.question
-      };
-      state.history.unshift(record);
+      });
       if (state.history.length > 30) state.history.pop();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
         document.getElementById('history-count').textContent = state.history.length;
-        showToast('已将当前盘面保存到历史记录', 'success');
-      } catch (e) {
-        showToast('本地存储空间受限，保存失败', 'error');
-      }
+        showToast('已保存到历史记录', 'success');
+      } catch { showToast('存储空间不足', 'error'); }
     }
-
     function renderHistoryList() {
-      const listEl = document.getElementById('history-list');
-      if (state.history.length === 0) {
-        listEl.innerHTML = `<div class="text-center py-10 text-xs text-zinc-500">暂无已保存的历史盘，点击顶部“存盘”按钮即可记录。</div>`;
+      const el = document.getElementById('history-list');
+      if (!state.history.length) {
+        el.innerHTML = '<div style="text-align:center;color:#71717a;padding:28px 0;font-size:12px;">暂无历史盘面，点“存盘”即可记录</div>';
         return;
       }
-      listEl.innerHTML = state.history.map(item => `
-        <div class="bg-[#131419] border border-[#262934] rounded-xl p-3 flex items-center justify-between gap-3">
-          <div class="min-w-0 flex-1">
-            <div class="text-xs font-semibold text-white truncate">${item.question}</div>
-            <div class="text-[11px] text-zinc-400 mt-0.5">
-              ${item.params.datetime.replace('T', ' ')} · ${item.params.isYang ? '阳遁' : '阴遁'}${item.params.ju}局 · 年命 ${item.nianmingVal.split('|')[0]}
-            </div>
-            <div class="text-[10px] text-zinc-500 mt-0.5">
-              四柱：${item.params.pillars.yG}${item.params.pillars.yZ} ${item.params.pillars.mG}${item.params.pillars.mZ} ${item.params.pillars.dG}${item.params.pillars.dZ} ${item.params.pillars.hG}${item.params.pillars.hZ}
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button data-load-uid="${item.uid}" class="px-2.5 py-1 rounded-lg bg-blue-600/25 hover:bg-blue-600/40 border border-blue-500/40 text-blue-200 text-xs transition">载入</button>
-            <button data-del-uid="${item.uid}" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-rose-900/50 text-zinc-400 hover:text-rose-300 text-xs transition">删除</button>
-          </div>
+      el.innerHTML = state.history.map(it => `<div class="hist-item">
+        <div class="hist-info">
+          <div class="hist-q">${it.question}</div>
+          <div class="hist-meta">${it.params.datetime.replace('T', ' ')} · ${it.params.isYang ? '阳遁' : '阴遁'}${it.params.ju}局 · ${it.nianmingVal.split('|')[0]}</div>
+          <div class="hist-gz">${it.params.pillars.yG}${it.params.pillars.yZ} ${it.params.pillars.mG}${it.params.pillars.mZ} ${it.params.pillars.dG}${it.params.pillars.dZ} ${it.params.pillars.hG}${it.params.pillars.hZ}</div>
         </div>
-      `).join('');
-
-      listEl.querySelectorAll('[data-load-uid]').forEach(btn => {
+        <div class="hist-btns">
+          <button type="button" data-load="${it.uid}" class="btn btn-sm btn-blue">载入</button>
+          <button type="button" data-del="${it.uid}" class="btn btn-sm">删</button>
+        </div>
+      </div>`).join('');
+      el.querySelectorAll('[data-load]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const uid = Number(btn.dataset.loadUid);
-          const rec = state.history.find(h => h.uid === uid);
+          const rec = state.history.find(h => h.uid === Number(btn.dataset.load));
           if (!rec) return;
-          document.getElementById('input-datetime').value = rec.params.datetime;
-          document.getElementById('select-nianming').value = rec.nianmingVal;
-          document.getElementById('input-question').value = rec.question;
+          syncFormFields(rec.params.datetime, rec.nianmingVal, rec.question);
           state.chart = buildYinPanChart(rec.params, rec.nianmingVal, rec.question);
           state.selectedPalace = state.chart.yongShenPalaces.nianming.palace;
           renderAll();
@@ -1451,100 +1854,88 @@
           showToast('已载入历史盘面', 'success');
         });
       });
-
-      listEl.querySelectorAll('[data-del-uid]').forEach(btn => {
+      el.querySelectorAll('[data-del]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const uid = Number(btn.dataset.delUid);
-          state.history = state.history.filter(h => h.uid !== uid);
+          state.history = state.history.filter(h => h.uid !== Number(btn.dataset.del));
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
           document.getElementById('history-count').textContent = state.history.length;
           renderHistoryList();
-          showToast('已删除该条记录');
+          showToast('已删除记录');
         });
       });
     }
-
-    function copyChartTextSummary() {
+    function copySummary() {
       const c = state.chart;
       const lines = [
-        `【阴盘奇门实盘】${c.isYang ? '阳遁' : '阴遁'}${c.ju}局`,
+        `【阴盘奇门】${c.isYang ? '阳遁' : '阴遁'}${c.ju}局`,
         `问事：${c.question}`,
         `时间：${c.datetime.replace('T', ' ')}（${c.lunarText} · ${c.jieqi}）`,
         `四柱：${c.pillars.yG}${c.pillars.yZ} ${c.pillars.mG}${c.pillars.mZ} ${c.pillars.dG}${c.pillars.dZ} ${c.pillars.hG}${c.pillars.hZ}`,
         `旬首：${c.xun.name} | 值符：${c.zhiFuStar} | 值使：${c.zhiShiDoor} | 马星：${c.horse.branch}(${PALACE_META[c.horse.palace].name}) | 空亡：${c.xun.voidBranches}`,
-        `年命：${c.yongShenPalaces.nianming.label}(${c.yongShenPalaces.nianming.stem})落${PALACE_META[c.yongShenPalaces.nianming.palace].fullName}`,
-        '--- 九宫分布 ---'
+        `年命：${c.yongShenPalaces.nianming.label}落${PALACE_META[c.yongShenPalaces.nianming.palace].fullName}`,
+        '--- 九宫 ---'
       ];
       RING.forEach(pid => {
         const p = c.palaces[pid];
-        const harms = p.harmTags.length ? `[${p.harmTags.map(t => t.text).join('/')}]` : '[无四害]';
-        lines.push(`${p.fullName}：${p.god} ${p.star}${p.hasQin ? '禽' : ''} ${p.door} 天${p.heavenStems.map(x=>x.stem).join('')}/地${p.earthStems.map(x=>x.stem).join('')} 隐${p.hiddenStems.join('')} ${harms}`);
+        const harms = p.harmTags.length ? `[${p.harmTags.map(t => t.text).join('/')}]` : '[顺]';
+        lines.push(`${p.fullName}：${p.god} ${p.star}${p.hasQin ? '禽' : ''} ${p.door} 天${p.heavenStems.map(x => x.stem).join('')}/地${p.earthStems.map(x => x.stem).join('')} 隐${p.hiddenStems.join('')} ${harms}`);
       });
-
+      const txt = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('已复制文字盘面', 'success')).catch(() => fallbackCopy(txt));
+      } else fallbackCopy(txt);
+    }
+    function fallbackCopy(txt) {
       const ta = document.createElement('textarea');
-      ta.value = lines.join('\n');
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('已复制当前盘面文字版到剪贴板', 'success');
-      } catch (e) {
-        showToast('复制失败，请手动选取', 'error');
-      }
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('已复制文字盘面', 'success'); } catch { showToast('复制失败', 'error'); }
       ta.remove();
     }
 
-    /* =========================================================================
-       6. 事件绑定、手动定局弹窗与内置校验
-       ========================================================================= */
-    function openModal(id) {
-      const el = document.getElementById(id);
-      el.classList.remove('hidden');
-      el.classList.add('flex');
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function syncFormFields(dt, nm, q) {
+      document.getElementById('input-datetime').value = dt;
+      document.getElementById('m-inp-datetime').value = dt;
+      document.getElementById('select-nianming').value = nm;
+      document.getElementById('m-inp-nianming').value = nm;
+      document.getElementById('input-question').value = q;
+      document.getElementById('m-inp-question').value = q;
     }
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      el.classList.add('hidden');
-      el.classList.remove('flex');
-    }
-
-    function loadPreset(key) {
+    function loadPreset(key, silent) {
       const p = PRESETS[key];
-      document.getElementById('input-datetime').value = p.datetime;
-      document.getElementById('select-nianming').value = p.nianming;
-      document.getElementById('input-question').value = p.question;
+      syncFormFields(p.datetime, p.nianming, p.question);
       state.chart = buildYinPanChart(p, p.nianming, p.question);
       state.selectedPalace = p.defaultPalace;
       renderAll();
+      if (!silent) showToast(`已载入${p.isYang ? '阳遁' : '阴遁'}${p.ju}局实盘`);
     }
-
-    function generateFromDatetime(dtStr, customMsg) {
-      try {
-        const calParams = computeCalendarParams(dtStr);
-        const nm = document.getElementById('select-nianming').value;
-        const q = document.getElementById('input-question').value.trim();
-        state.chart = buildYinPanChart(calParams, nm, q);
-        state.selectedPalace = state.chart.yongShenPalaces.hour.palace;
-        renderAll();
-        if (customMsg) showToast(customMsg, 'success');
-      } catch (err) {
-        showToast(err.message || '排盘失败，请检查日期格式或使用手动定局', 'error');
-      }
+    function runNow() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const dt = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      const nm = document.getElementById('select-nianming').value;
+      const q = document.getElementById('input-question').value.trim();
+      syncFormFields(dt, nm, q);
+      const params = computeCalendarParams(dt);
+      state.chart = buildYinPanChart(params, nm, q);
+      state.selectedPalace = state.chart.yongShenPalaces.hour.palace;
+      renderAll();
+      showToast(`已按当下时间起局（${params.isYang ? '阳遁' : '阴遁'}${params.ju}局）`, 'success');
     }
-
-    function populateManualSelects() {
-      const ganIds = ['m-yg', 'm-mg', 'm-dg', 'm-hg'];
-      const zhiIds = ['m-yz', 'm-mz', 'm-dz', 'm-hz'];
-      ganIds.forEach(id => {
-        document.getElementById(id).innerHTML = STEMS.map(g => `<option value="${g}">${g}</option>`).join('');
-      });
-      zhiIds.forEach(id => {
-        document.getElementById(id).innerHTML = BRANCHES.map(z => `<option value="${z}">${z}</option>`).join('');
-      });
+    function applyFromInputs(dtId, nmId, qId) {
+      const dt = document.getElementById(dtId).value;
+      if (!dt) { showToast('请先选择时间', 'error'); return; }
+      const nm = document.getElementById(nmId).value;
+      const q = document.getElementById(qId).value.trim();
+      syncFormFields(dt, nm, q);
+      const params = computeCalendarParams(dt);
+      state.chart = buildYinPanChart(params, nm, q);
+      state.selectedPalace = state.chart.yongShenPalaces.hour.palace;
+      renderAll();
+      showToast(`排盘完成：${params.isYang ? '阳遁' : '阴遁'}${params.ju}局`, 'success');
     }
-
     function syncManualFromCurrent() {
       const c = state.chart;
       document.getElementById('m-dun').value = c.isYang ? 'yang' : 'yin';
@@ -1559,113 +1950,51 @@
       document.getElementById('m-hz').value = c.pillars.hZ;
     }
 
-    // 内部算法自检（严格校验两个真实阴盘案例）
-    function runSelfVerification() {
-      try {
-        const c1 = buildYinPanChart(PRESETS.preset1, '甲戌|己', '自检1');
-        const ok1 =
-          c1.palaces[4].god === '值符' && c1.palaces[4].star === '天芮' && c1.palaces[4].door === '景门' &&
-          c1.palaces[4].heavenStems.map(x => x.stem).join('') === '辛戊' && c1.palaces[4].hiddenStems.join('') === '庚' &&
-          c1.palaces[8].door === '伤门' && c1.palaces[8].isMenPo && c1.palaces[8].heavenStems[0].harm === 'rumu' &&
-          c1.palaces[6].isVoid && c1.palaces[6].isHorse;
-
-        const c2 = buildYinPanChart(PRESETS.preset2, '甲戌|己', '自检2');
-        const ok2 =
-          c2.palaces[4].god === '值符' && c2.palaces[4].star === '天柱' && c2.palaces[4].door === '死门' &&
-          c2.palaces[4].earthStems[0].harm === 'rumu' && c2.palaces[4].isHorse && c2.palaces[4].hiddenStems.join('') === '壬' &&
-          c2.palaces[3].god === '螣蛇' && c2.palaces[3].star === '天芮' && c2.palaces[3].hasQin &&
-          c2.palaces[3].heavenStems.map(x => x.stem).join('') === '癸庚' && c2.palaces[3].door === '景门' &&
-          c2.palaces[8].door === '杜门' && c2.palaces[8].isMenPo && c2.palaces[6].isVoid;
-
-        if (!ok1 || !ok2) {
-          console.warn('[阴盘奇门引擎自检警告]', { ok1, ok2 });
-        }
-      } catch (e) {
-        console.error('[自检异常]', e);
-      }
-    }
-
-    // 初始化应用
     document.addEventListener('DOMContentLoaded', () => {
-      populateManualSelects();
+      // 复制年命选项到手机弹窗
+      document.getElementById('m-inp-nianming').innerHTML = document.getElementById('select-nianming').innerHTML;
+      // 填充手动定局干支
+      ['m-yg', 'm-mg', 'm-dg', 'm-hg'].forEach(id => { document.getElementById(id).innerHTML = STEMS.map(g => `<option value="${g}">${g}</option>`).join(''); });
+      ['m-yz', 'm-mz', 'm-dz', 'm-hz'].forEach(id => { document.getElementById(id).innerHTML = BRANCHES.map(z => `<option value="${z}">${z}</option>`).join(''); });
+
       loadHistory();
-      runSelfVerification();
+      loadPreset('preset2', true);
 
-      // 默认载入与截图一致的阴遁7局实盘（选中震3宫）
-      loadPreset('preset2');
+      // 弹窗关闭
+      document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+      document.querySelectorAll('.modal-mask').forEach(mask => mask.addEventListener('click', e => { if (e.target === mask) mask.classList.add('hidden'); }));
 
-      // 顶部快捷按钮
-      document.getElementById('btn-now').addEventListener('click', () => {
-        const now = new Date();
-        const pad = n => String(n).padStart(2, '0');
-        const dtStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
-        document.getElementById('input-datetime').value = dtStr;
-        generateFromDatetime(dtStr, '已按当前时间自动起局');
-      });
-
-      document.getElementById('btn-preset-1').addEventListener('click', () => {
-        loadPreset('preset1');
-        showToast('已载入实盘 · 阴遁5局（09:25）');
-      });
-
-      document.getElementById('btn-preset-2').addEventListener('click', () => {
-        loadPreset('preset2');
-        showToast('已载入实盘 · 阴遁7局（14:18）');
-      });
-
-      document.getElementById('btn-generate').addEventListener('click', () => {
-        const dtStr = document.getElementById('input-datetime').value;
-        if (!dtStr) { showToast('请先选择起局时间', 'error'); return; }
-        generateFromDatetime(dtStr, '已按所选时间重新排盘');
-      });
-
-      // 切换年命即时刷新（无需重算局数）
-      document.getElementById('select-nianming').addEventListener('change', () => {
-        const c = state.chart;
-        const nm = document.getElementById('select-nianming').value;
-        const q = document.getElementById('input-question').value.trim();
-        state.chart = buildYinPanChart(c, nm, q);
-        renderAll();
-        showToast(`年命已切换为 ${nm.split('|')[0]}（落${PALACE_META[state.chart.yongShenPalaces.nianming.palace].fullName}）`);
-      });
-
+      // 顶栏与手机底栏按钮
+      document.getElementById('btn-now-top').addEventListener('click', runNow);
+      document.getElementById('mb-now').addEventListener('click', runNow);
+      document.getElementById('question-strip').addEventListener('click', () => openModal('modal-input'));
+      document.getElementById('mb-input').addEventListener('click', () => openModal('modal-input'));
+      document.getElementById('btn-manual-top').addEventListener('click', () => { syncManualFromCurrent(); openModal('modal-manual'); });
+      document.getElementById('m-open-manual').addEventListener('click', () => { syncManualFromCurrent(); openModal('modal-manual'); });
+      document.getElementById('btn-history-top').addEventListener('click', () => { renderHistoryList(); openModal('modal-history'); });
+      document.getElementById('mb-history').addEventListener('click', () => { renderHistoryList(); openModal('modal-history'); });
+      document.getElementById('mb-save').addEventListener('click', saveCurrentChart);
       document.getElementById('btn-save').addEventListener('click', saveCurrentChart);
+      document.getElementById('m-btn-save').addEventListener('click', () => { applyFromInputs('m-inp-datetime', 'm-inp-nianming', 'm-inp-question'); saveCurrentChart(); closeModal('modal-input'); });
+      document.getElementById('mb-copy').addEventListener('click', copySummary);
+      document.getElementById('btn-copy-summary').addEventListener('click', copySummary);
 
-      // 筛选 & 推演按钮
-      document.querySelectorAll('.filter-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.filterMode = btn.dataset.filter;
-          renderControls();
-          renderGrid();
-        });
-      });
-
-      document.querySelectorAll('.trace-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.traceMode = btn.dataset.trace;
-          renderControls();
-          renderGrid();
-        });
-      });
-
-      // 右侧 Tabs
-      document.getElementById('tab-detail').addEventListener('click', () => {
-        state.rightTab = 'detail';
-        renderControls();
-      });
-      document.getElementById('tab-months').addEventListener('click', () => {
-        state.rightTab = 'months';
-        renderControls();
+      // 桌面端表单 & 预设
+      document.getElementById('btn-generate').addEventListener('click', () => applyFromInputs('input-datetime', 'select-nianming', 'input-question'));
+      document.getElementById('m-btn-generate').addEventListener('click', () => { applyFromInputs('m-inp-datetime', 'm-inp-nianming', 'm-inp-question'); closeModal('modal-input'); });
+      document.getElementById('btn-preset-1').addEventListener('click', () => loadPreset('preset1'));
+      document.getElementById('btn-preset-2').addEventListener('click', () => loadPreset('preset2'));
+      document.getElementById('m-preset-1').addEventListener('click', () => { loadPreset('preset1'); closeModal('modal-input'); });
+      document.getElementById('m-preset-2').addEventListener('click', () => { loadPreset('preset2'); closeModal('modal-input'); });
+      document.getElementById('select-nianming').addEventListener('change', () => {
+        const nm = document.getElementById('select-nianming').value;
+        document.getElementById('m-inp-nianming').value = nm;
+        state.chart = buildYinPanChart(state.chart, nm, document.getElementById('input-question').value.trim());
+        renderAll();
+        showToast(`年命切为 ${nm.split('|')[0]}（落${PALACE_META[state.chart.yongShenPalaces.nianming.palace].name}）`);
       });
 
-      // 手动定局 Modal
-      document.getElementById('btn-manual-open').addEventListener('click', () => {
-        syncManualFromCurrent();
-        openModal('modal-manual');
-      });
-      ['btn-manual-close', 'btn-manual-cancel'].forEach(id => {
-        document.getElementById(id).addEventListener('click', () => closeModal('modal-manual'));
-      });
+      // 手动定局
       document.getElementById('btn-manual-apply').addEventListener('click', () => {
         const isYang = document.getElementById('m-dun').value === 'yang';
         const ju = Number(document.getElementById('m-ju').value);
@@ -1677,30 +2006,23 @@
         };
         const nm = document.getElementById('select-nianming').value;
         const q = document.getElementById('input-question').value.trim();
-        const manualParams = {
+        state.chart = buildYinPanChart({
           datetime: document.getElementById('input-datetime').value || '手动定局',
-          lunarText: '手动指定干支',
-          jieqi: isYang ? '阳遁手动' : '阴遁手动',
-          isYang,
-          ju,
-          pillars
-        };
-        state.chart = buildYinPanChart(manualParams, nm, q);
+          lunarText: '手动指定干支', jieqi: isYang ? '阳遁手动' : '阴遁手动',
+          isYang, ju, pillars
+        }, nm, q);
         state.selectedPalace = state.chart.yongShenPalaces.hour.palace;
         renderAll();
         closeModal('modal-manual');
+        closeModal('modal-input');
         showToast(`已生成手动盘：${isYang ? '阳遁' : '阴遁'}${ju}局`, 'success');
       });
 
-      // 历史记录 Modal
-      document.getElementById('btn-history-open').addEventListener('click', () => {
-        renderHistoryList();
-        openModal('modal-history');
-      });
-      ['btn-history-close', 'btn-history-done'].forEach(id => {
-        document.getElementById(id).addEventListener('click', () => closeModal('modal-history'));
-      });
-      document.getElementById('btn-copy-summary').addEventListener('click', copyChartTextSummary);
+      // 筛选 & 标注 & Tabs
+      document.querySelectorAll('.filter-btn').forEach(btn => btn.addEventListener('click', () => { state.filterMode = btn.dataset.filter; renderControls(); renderGrid(); }));
+      document.querySelectorAll('.trace-btn').forEach(btn => btn.addEventListener('click', () => { state.traceMode = btn.dataset.trace; renderControls(); renderGrid(); }));
+      document.getElementById('tab-detail').addEventListener('click', () => { state.rightTab = 'detail'; renderControls(); });
+      document.getElementById('tab-months').addEventListener('click', () => { state.rightTab = 'months'; renderControls(); });
     });
   </script>
 </body>
