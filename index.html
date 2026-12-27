@@ -507,7 +507,7 @@
     }
     .tab-bar {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 4px;
       background: #111216;
       border: 1px solid #24262e;
@@ -568,10 +568,140 @@
       border: 1px solid #282b36;
       border-radius: 10px;
       padding: 7px 8px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .six-item:hover { border-color: #3f4659; }
+    .six-item.expanded {
+      grid-column: span 2;
+      background: #1e222e;
+      border-color: #4f63a8;
+    }
+    .six-item.expanded .six-desc {
+      display: none;
+    }
+    .six-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
     }
     .six-lbl { font-size: 10px; color: #71717a; }
+    .six-badge {
+      font-size: 9px;
+      padding: 0 4px;
+      border-radius: 4px;
+      background: rgba(99, 102, 241, 0.16);
+      color: #a5b4fc;
+      border: 1px solid rgba(129, 140, 248, 0.25);
+      line-height: 1.35;
+      white-space: nowrap;
+    }
     .six-ttl { font-size: 12px; font-weight: 600; margin-top: 2px; }
-    .six-desc { font-size: 11px; color: #a1a1aa; margin-top: 2px; line-height: 1.4; }
+    .six-desc { font-size: 11px; color: #b4b4bd; margin-top: 2px; line-height: 1.44; }
+    .six-extra {
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px dashed #313647;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 10.5px;
+      color: #d4d4d8;
+      line-height: 1.45;
+    }
+    .six-extra b { color: #93c5fd; font-weight: 500; }
+    .six-extra .tag-w { color: #fcd34d; }
+    .six-extra .tag-z { color: #6ee7b7; }
+
+    /* 象意流派切换条与词典速查 */
+    .school-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .school-pills {
+      display: inline-flex;
+      background: #111216;
+      border: 1px solid #262934;
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .sch-btn {
+      border: none;
+      background: transparent;
+      color: #a1a1aa;
+      font-size: 10.5px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .sch-btn.active {
+      background: #3b4f91;
+      color: #ffffff;
+      font-weight: 500;
+    }
+    .dict-cat-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .dict-cat-btn {
+      border: 1px solid #2a2e3a;
+      background: #14161c;
+      color: #a1a1aa;
+      border-radius: 8px;
+      padding: 5px 4px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .dict-cat-btn.active {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: #3b82f6;
+      color: #dbeafe;
+      font-weight: 500;
+    }
+    .dict-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 520px;
+      overflow-y: auto;
+    }
+    .dict-card {
+      background: #14161c;
+      border: 1px solid #262a36;
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .dict-card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .dict-sym { font-size: 14px; font-weight: 600; color: #fff; }
+    .dict-kw { font-size: 11px; color: #93c5fd; }
+    .dict-line { font-size: 11px; color: #d4d4d8; line-height: 1.48; }
+    .dict-line .dl-w { color: #fcd34d; font-weight: 500; }
+    .dict-line .dl-z { color: #6ee7b7; font-weight: 500; }
+    .dict-line .dl-k { color: #a1a1aa; font-weight: 500; }
+    .dict-tip {
+      font-size: 10.5px;
+      color: #a1a1aa;
+      background: #111216;
+      border: 1px dashed #2e3342;
+      border-radius: 8px;
+      padding: 6px 8px;
+      line-height: 1.45;
+    }
 
     .rel-row {
       display: flex;
@@ -942,14 +1072,16 @@
         </div>
       </section>
 
-      <!-- 单宫直读与流月面板 -->
+      <!-- 单宫直读、流月与象意速查面板 -->
       <aside class="detail-card" id="detail-card">
         <div class="tab-bar">
-          <button id="tab-detail" class="tab-btn" type="button">单宫直读与翻宫</button>
-          <button id="tab-months" class="tab-btn" type="button">十二月流月周期</button>
+          <button id="tab-detail" class="tab-btn" type="button">单宫直读</button>
+          <button id="tab-months" class="tab-btn" type="button">流月周期</button>
+          <button id="tab-dict" class="tab-btn" type="button">象意速查</button>
         </div>
         <div id="panel-detail" style="display:flex;flex-direction:column;gap:9px;"></div>
         <div id="panel-months" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div id="panel-dict" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
       </aside>
     </main>
   </div>
@@ -1242,47 +1374,342 @@
     };
     const YANG_JIEQI = new Set(['冬至', '小寒', '大寒', '立春', '雨水', '惊蛰', '春分', '清明', '谷雨', '立夏', '小满', '芒种']);
 
+    // 王凤麟（道家阴盘奇门）+ 翁子奇（子奇门《九宫奇门》）双派融合象意词典
     const GOD_DICT = {
-      '值符': { short: '贵人格局', normal: '核心靠山、高阶格局、正直体面、名牌正统、领导气场', harm: '遇四害易显傲慢、眼高手低、拉不下脸或高开低走' },
-      '螣蛇': { short: '细腻变化', normal: '细腻直觉、灵动多变、玄学感应、缠绕深思、细致入微', harm: '遇四害易焦虑失眠、纠结虚惊、反复无常或虚假牵扯' },
-      '太阴': { short: '暗中洞察', normal: '细腻策划、隐私洞察、暗中相助、沉静思索、书画文艺', harm: '遇四害易思虑过度、闷在心里猜忌、暗处藏雷' },
-      '六合': { short: '合作多元', normal: '人际合作、感情婚姻、多渠道整合、温和随和、谈判中介', harm: '遇四害易关系分散、拉扯不清、多而不精或口头承诺落空' },
-      '白虎': { short: '刚猛硬核', normal: '雷厉风行、专业过硬、技术权威、果断魄力、能量强劲', harm: '遇四害易压力紧绷、脾气急躁、冲突损耗或硬碰硬受伤' },
-      '玄武': { short: '直觉玄妙', normal: '灵性直觉、暗流洞察、神秘灵感、头脑灵活、擅长看穿迷雾', harm: '遇四害易模糊迷茫、判断失真、信息不透明或遇小人糊弄' },
-      '九地': { short: '稳健沉淀', normal: '脚踏实地、长久积累、低调沉稳、口碑复购、地产根基', harm: '遇四害易保守停滞、进度拖慢、过度消极或陷入旧局难拔' },
-      '九天': { short: '高远公开', normal: '高视角格局、远大理想、公开曝光、上升飞跃、声势明亮', harm: '遇四害易好高骛远、脱离现实、浮躁张扬或落差过大' }
+      '值符': {
+        short: '最高权威·核心靠山',
+        normal: '最高级别、名贵正统、核心靠山、大老板/领导、关键转机',
+        harm: '遇四害易显高傲、眼高手低、架子放不下或高开低走',
+        wang: '最高级别、名贵高档、大领导、权威贵人、原版正品、吉祥护佑（测病主症状明显易辨）',
+        weng: '天乙之神：老大、名人、银行、大老板、抗压能力强、关键解围与核心靠山',
+        obj: '贵重正品、名牌、官方核心场所、银行、首脑席位',
+        health: '症状清晰明了，易找准名医名院诊治'
+      },
+      '螣蛇': {
+        short: '虚幻变化·纠缠缠绵',
+        normal: '细腻直觉、灵动变化、反复无常、缠绕牵绊、玄学感应',
+        harm: '遇四害易虚惊失眠、焦虑多梦、谎言欺哄或纠结缠绵难脱',
+        wang: '虚幻、变化、纠缠、谎言、噩梦、精怪灵异、反复无常、蛇形或带花纹之物',
+        weng: '虚诈之神：变化多端、虚假失真、纠缠不清、弯路、绳索、霓虹灯带',
+        obj: '绳索、电线、曲线/弯路、花纹物品、霓虹灯、蛇形摆件',
+        health: '病情多变、神经敏感、失眠多梦、缠绵不愈'
+      },
+      '太阴': {
+        short: '暗中策划·私密细腻',
+        normal: '阴柔沉静、暗中筹划、隐秘信息、细腻精致、贵人暗助',
+        harm: '遇四害易思虑过重、闷在心里猜忌、暗处藏私或小动作不断',
+        wang: '阴暗、秘密、策划、细腻精美、金银首饰、私密行为、暗中之人/第三者',
+        weng: '阴佑之神：密谋策划、暗中行事、地下室/暗处、细致庇护、女性私密缘分',
+        obj: '金银首饰、精美细物、地下室、暗房、遮蔽隐私空间',
+        health: '病在内部、虚弱无力、沉疴隐疾'
+      },
+      '六合': {
+        short: '合作多量·婚姻中介',
+        normal: '合作谈判、婚姻感情、中间人/中介、数量多、温和凝聚',
+        harm: '遇四害易关系分散拉扯、多而不精、口头承诺落空或牵连过广',
+        wang: '数量多、合作合同、婚姻和合、中间人、大众群聚、和气中介',
+        weng: '护卫之神：团队协作、买卖交易、契约中介、多元并行、花园草地',
+        obj: '合同契约、成双成对之物、中介门店、花园、聚会场所',
+        health: '综合症、多处并发、病情易扩散或牵扯多系统'
+      },
+      '白虎': {
+        short: '刚猛硬核·高压锐利',
+        normal: '威猛果断、技术过硬、魄力强劲、公检法军警、锐利干脆',
+        harm: '遇四害易冲突爆发、脾气急躁、血光手术、骨折伤痛或压力紧绷',
+        wang: '凶猛、血光、手术、暴力、刚强威严、军警公检法、骨折、锐利金属',
+        weng: '凶暴之神：高压逼迫、技术权威、官司冲突、车祸意外、硬碰硬刚性执行',
+        obj: '锐利金属、刀具机械、尖角煞气、警法机构、硬质器械',
+        health: '重症急症、外伤骨折、手术开刀、疼痛剧烈'
+      },
+      '玄武': {
+        short: '暗昧直觉·迷雾玄妙',
+        normal: '灵性直觉、玄学悟性、信息不透明、头脑活络、看穿暗流',
+        harm: '遇四害易迷糊失真、欺骗偷盗、假冒伪劣、暗昧桃花或遇小人',
+        wang: '偷盗欺骗、假冒伪劣、暗昧不明、风流桃花、走私、黑色小偷、谎言',
+        weng: '盗拓之神：暗昧不清、口舌是非、玄学灵感、暗财水路、不见光之事',
+        obj: '暗水、地下管道、黑色物品、仿品假货、隐蔽水路',
+        health: '暗疾、头晕眩晕、病因不明、易误诊漏诊'
+      },
+      '九地': {
+        short: '沉稳潜藏·长久慢节奏',
+        normal: '稳健沉淀、低调节制、长久积累、根基厚实、口碑复购',
+        harm: '遇四害易保守停滞、进度拖慢、消极沉闷、固执难转弯',
+        wang: '稳定、固执、长久缓慢、矮小地下、内向包容、吝啬低谷',
+        weng: '坚固之神：底层根基、潜藏蛰伏、陈旧古老、顺从低调、时间拉长',
+        obj: '地下室、地基、低矮处、老旧物件、仓储暗库',
+        health: '慢性病、阴症偏寒、低血压、昏沉少言'
+      },
+      '九天': {
+        short: '高远公开·宏大飞跃',
+        normal: '高视角格局、远大目标、公开曝光、上升拓展、声势明亮',
+        harm: '遇四害易好高骛远、脱离现实、浮躁张扬或期待落空',
+        wang: '高大、远大理想、傲慢高调、宏观扩张、天空飞机、远方目标',
+        weng: '威悍之神：外地、外销、高空飞行、名气大、节奏快、格局上限高',
+        obj: '飞机航班、高楼顶层、远方外地、公开舞台、大幅广告',
+        health: '阳症偏热、高血压、病灶在头胸上部、心浮气躁'
+      }
     };
+
     const STAR_DICT = {
-      '天蓬': { short: '大局敢闯', normal: '胆大有魄力、大智慧、擅长跨界整合与大局运作、金融视野', harm: '遇四害易投机冒险、欲望过盛、不按规则出牌或资金损耗' },
-      '天任': { short: '踏实扛事', normal: '踏实稳重、任劳任怨、诚实厚道、耐力极强、长期主义', harm: '遇四害易固执死板、反应偏慢、压力背负过重或拖延卡顿' },
-      '天冲': { short: '雷厉执行', normal: '行动迅速、果断爽快、爆发力强、敢于破局突破', harm: '遇四害易冲动鲁莽、急躁易怒、虎头蛇尾或急于求成' },
-      '天辅': { short: '悟性教化', normal: '文雅高悟性、擅长学习研究、文化教育、策划指导与框架搭建', harm: '遇四害易优柔寡断、书生气重、想得多做得少' },
-      '天英': { short: '视觉亮眼', normal: '聪明亮眼、视觉审美高、热情外向、重名声与外在呈现', harm: '遇四害易急躁虚荣、爱面子内耗、三分钟热度或惹是非' },
-      '天芮': { short: '抓病钻研', normal: '极爱学习钻研、善于精准发现问题病灶、有师徒与朋友缘', harm: '遇四害易陷入缺陷故障、反复纠结痛点、拖泥带水或身心疲惫' },
-      '天禽': { short: '中正核心', normal: '中正大气、核心统筹力、包容厚重、自带贵气分量', harm: '随天芮逢四害时易受问题牵连、顾虑过多缺决断' },
-      '天柱': { short: '口才撑场', normal: '能说会道、顶梁柱担当、擅长演说谈判、拆解犀利有魄力', harm: '遇四害易口舌是非、尖刻爱抬杠、破坏力强或意外折损' },
-      '天心': { short: '统筹诊断', normal: '精密统筹管理、理性谋略、专业疗愈、玄学与诊断顶级配置', harm: '遇四害易工于心计、冷漠挑剔、控制欲强或过度算计' }
+      '天蓬': {
+        short: '胆大跨界·大智慧',
+        normal: '魄力大、敢闯敢干、大智慧、跨界整合、金融投资与大局运作',
+        harm: '遇四害易欲望过盛、冒险投机、不守规则、资金大进大出损耗',
+        wang: '大、胆大、风险投资、大盗/黑道背景、水产暗昧、大智慧、善于变化',
+        weng: '大盗星：聪明绝顶但易走偏锋，敢做大生意、刑警/法医/夜场/风投',
+        obj: '江海大水、水产、大额风投、夜场娱乐、隐秘大工程',
+        health: '病情多变、易转移扩散、注意泌尿生殖与暗症'
+      },
+      '天任': {
+        short: '踏实勤恳·不动产',
+        normal: '踏实稳重、任劳任怨、诚实厚道、耐力持久、房地产与基层实干',
+        harm: '遇四害易固执死板、不知变通、进展拖延、背负过重压力',
+        wang: '农夫基层、地主地产、种植业、固执保守、驼背、不动产、大山台阶',
+        weng: '勤恳星：踏实劳动、稳重慢热、地产农业、阻滞少动、诚实扛事',
+        obj: '山坡台阶、砖瓦土石、房产地皮、农田种植园',
+        health: '发展缓慢、周期长、皮肤问题、脾胃劳损、腰背僵硬'
+      },
+      '天冲': {
+        short: '雷厉快速·爆发力',
+        normal: '行动迅捷、爽快直率、雷厉风行、敢拼突破、车辆运输与竞技',
+        harm: '遇四害易冲动鲁莽、脾气暴躁、急于求成、虎头蛇尾起冲突',
+        wang: '雷厉风行、冲动快猛、声音大、车船交通、武术干练、木材',
+        weng: '冲劲星：动态迅速、直爽有冲劲但缺耐心，军人/运动员/司机',
+        obj: '车辆、快速交通、木材树木、雷电、运动器械',
+        health: '突发性疾病、急性炎症、肝胆火旺、碰撞外伤'
+      },
+      '天辅': {
+        short: '文雅教化·策划悟性',
+        normal: '文雅有修养、高悟性、教育文化、策划设计、导师型框架思维',
+        harm: '遇四害易优柔寡断、书生气重、空想少做；阴盘亦需防传染受管',
+        wang: '文化学校、老师设计、美观文雅、细长条物(绳/路/发)；亦象被看管、传染源',
+        weng: '文昌星：教育导师、风水文化、草木规划、儒雅好学、策划咨询',
+        obj: '学校书房、书籍讲台、花草树木、绳索细长条物',
+        health: '注意传染感染类、呼吸道敏感、神经思虑过度'
+      },
+      '天英': {
+        short: '名气视觉·电子火象',
+        normal: '聪明亮眼、视觉审美、公开曝光、电子网络、餐饮传媒与热情呈现',
+        harm: '遇四害易急躁虚荣、爱面子内耗、浮躁短热、口舌与血光上火',
+        wang: '表象虚像、火与血光、暴躁虚荣、名气美丽、电子广告传媒',
+        weng: '虚荣星：喜热闹好胜、重外在呈现与流量曝光、影视/网络/电器',
+        obj: '电子产品、灯具照明、电视屏幕、舞台烟火、美观饰物',
+        health: '表症为主宜治标、眼部、心血管、发烧上火炎症'
+      },
+      '天芮': {
+        short: '病灶问题·钻研求学',
+        normal: '极爱学习钻研、善于抓病灶问题、包容厚重、有师友求学缘',
+        harm: '遇四害易陷入缺陷故障、慢性缠绵、反复纠结痛点或身心疲惫',
+        wang: '病灶病因、病人、学生求学者、孕妇、阴暗旧物、垃圾场、农资包容',
+        weng: '病神：问题症结所在，落哪宫则该处有状况；亦主学问研究、囤积地产',
+        obj: '旧物堆放处、阴暗角落、垃圾桶、病历药盒、书本课堂',
+        health: '核心看病位与病灶，主慢性病、脾胃湿阻或旧疾'
+      },
+      '天禽': {
+        short: '中正厚重·多重身份',
+        normal: '中正大气、忠厚老实、统筹包容、承上启下、兼职或多才多艺',
+        harm: '随天芮同宫逢四害时，易被问题牵连、顾虑过多而缺决断',
+        wang: '中央厚重之性、中间人、忠厚老实、转折兼职、多重身份与承载化解',
+        weng: '中宫寄星：四平八稳、忠厚有福气、能缓冲化解、兼顾多角色',
+        obj: '中心中枢区域、过渡枢纽、调停中间物、综合平台',
+        health: '脾胃中焦枢纽，随天芮所落宫位同参'
+      },
+      '天柱': {
+        short: '顶梁口才·破坏修复',
+        normal: '能言善道、顶梁柱担当、律师演讲、犀利拆解、坚硬金属与规则',
+        harm: '遇四害易口舌是非、尖刻破坏、破旧折损、辩论抬杠或意外损伤',
+        wang: '破坏毁坏、顶梁柱支持、破旧坚硬金属、口才辩论、娱乐KTV、病温床',
+        weng: '破坏/支柱星：律师/演说家/歌手/维修工，既能撑场也带拆解破局力',
+        obj: '柱子支柱、金属构件、音响麦克风、破旧维修处、地下室石头',
+        health: '口腔咽喉、骨骼牙齿、破坏性病变或反复温床'
+      },
+      '天心': {
+        short: '管理医疗·玄学谋略',
+        normal: '统筹管理、理性谋略、医生医药、高层领导、宗教玄学与精密诊断',
+        harm: '遇四害易工于心计、冷漠挑剔、控制欲强或过度算计',
+        wang: '领导管理、医生医药(偏西医西药)、心机谋略、骨骼、公检法高层',
+        weng: '医疗星：高管谋士、医药科技、道家玄学、心善有格局或擅长精密诊断',
+        obj: '医院诊所、西药箱、办公管理台、精密仪器、道观殿堂',
+        health: '查内因与根源，主心脏脑神经、骨骼或需西医精密诊疗'
+      }
     };
+
     const DOOR_DICT = {
-      '休门': { short: '松弛贵人', normal: '休养生息、舒缓温和、贵人扶持、柔顺顺畅、从容推进', po: '休门门迫：想放松却歇不踏实、进度懒散拖延或贵人使不上劲' },
-      '生门': { short: '利润生机', normal: '生机活力、利润收益、商业变现、房产增长、充满活路', po: '生门门迫：求财变现费力不讨好、利润被挤压或模式跑得憋屈' },
-      '伤门': { short: '犀利博弈', normal: '行动果决、竞争博弈、直击痛点、运动奔波、敢抢敢拼', po: '伤门门迫：容易自我内耗、跟自己较劲、用力过猛反伤心神' },
-      '杜门': { short: '隐秘技术', normal: '钻研技术、保密沉淀、躲开纷扰、专注专业门槛与深度思考', po: '杜门门迫：思路堵车、闷在里面施展不开、越憋越烦躁' },
-      '景门': { short: '图像展示', normal: '视觉画面、牌面意象、文案策划、名声展示、蓝图规划', po: '景门门迫：外在包装或计划显得虚浮、费力展示却难达预期' },
-      '死门': { short: '玄学沉淀', normal: '沉心修习、佛道玄学、彻底了断旧局、不动如山、深厚根基', po: '死门门迫：容易钻死胡同、心态僵化压抑、执念难放' },
-      '惊门': { short: '口才表达', normal: '语言表达、声音咨询、讲课沟通、辩论说服、灵动活跃', po: '惊门门迫：内心焦虑猜疑、易起口舌摩擦或因表达招惹压力' },
-      '开门': { short: '公开事业', normal: '事业平台、公开曝光、新局开启、公司工作、明朗顺遂', po: '开门门迫：工作平台受限、能力施展不开、职场感到压抑憋屈' }
+      '休门': {
+        short: '休闲贵人·柔和舒缓',
+        normal: '休养生息、贵人扶持、温和顺畅、公职内敛、从容推进',
+        po: '休门门迫：想歇却歇不踏实、懒散拖延、贵人帮不上力',
+        wang: '休闲休息、贵人相助、安逸隐退、公职闲职策划、卧室卫生间水边',
+        weng: '吉门：休闲福气、退休、水利、温和内敛、内部员工、轻松谋面',
+        obj: '卧室、休息室、卫生间、水边、茶室、舒缓服务场所',
+        career: '公职闲职、休闲娱乐、金融后勤、顾问策划'
+      },
+      '生门': {
+        short: '利润生机·房产财源',
+        normal: '生机活力、财运利润、房产资产、生意增长、充满活路',
+        po: '生门门迫：求财费力不讨好、利润被挤压、模式跑得憋屈',
+        wang: '生机财运、利润生长、积极存活、房屋财位、门面阳台绿植',
+        weng: '吉门：生意利润、房地产、年轻人、萌芽增长、产房、长线回报',
+        obj: '财位、门面店铺、阳台、房屋地产、绿植萌芽之物',
+        career: '金融投资、房地产、商业贸易、种植养殖'
+      },
+      '伤门': {
+        short: '博弈竞争·车辆伤损',
+        normal: '行动果决、竞技搏杀、直击痛点、车辆奔波、敢抢敢拼',
+        po: '伤门门迫：用力过猛易自我内耗、跟自己较劲、冲突损耗',
+        wang: '伤害损失、竞争冲动、公安武警、讨债车祸、破损物、道路伤口',
+        weng: '凶门：急躁有攻击性、易冲突车祸、运动员、讨债、机器轰鸣、行动快',
+        obj: '汽车机械、道路、破损物件、锐利运动器材、伤口痛点',
+        career: '军警武职、运动员、司机物流、竞技博弈、机械操作'
+      },
+      '杜门': {
+        short: '技术保密·闭塞深耕',
+        normal: '专业技术、保密沉淀、专注钻研、躲开纷扰、守密门槛',
+        po: '杜门门迫：思路堵车、闷在里面施展不开、越憋越烦躁',
+        wang: '技术保密、堵塞不通、躲藏不响、墙壁紧闭门窗、不通风角落密室',
+        weng: '中平门：硬技术门槛、军警情报、闭塞想不通、不擅表达但钻研深',
+        obj: '墙壁屏风、紧闭门窗、技术资料、服务器/密室、不通风角落',
+        career: '科研开发、IT技术、军警保密、专业手艺'
+      },
+      '景门': {
+        short: '文书图像·电子名气',
+        normal: '视觉画面、合同文书、广告传媒、名声展示、蓝图策划',
+        po: '景门门迫：包装或计划显得虚浮、费力展示却难达预期',
+        wang: '光明名气、美丽文章、合同契约、争吵血光、灯具屏幕、奖状照相机',
+        weng: '中平门：证件合同、口才文案、电子网络、手机显示器、热闹华丽易短暂',
+        obj: '手机/电脑显示器、合同证件、照片奖状、广告灯牌、餐厅灶火',
+        career: '文化传媒、广告策划、电子互联网、教育出版、餐饮'
+      },
+      '死门': {
+        short: '玄学沉淀·地皮终结',
+        normal: '沉心修习、佛道玄学、了断旧局、不动如山、地皮与深厚根基',
+        po: '死门门迫：易钻死胡同、心态僵化压抑、执念卡死难转弯',
+        wang: '死板固执、地契丧事、痛苦结束、死水石块坟墓、墙角旧物',
+        weng: '凶门：地皮房产、神佛玄学、死角不灵光、纠结僵持、缺乏生机与终结',
+        obj: '石块、旧物件、墙角死角、坟墓地皮、佛像香案、肉类',
+        career: '玄学修行、地质考古、收藏文物、殡葬/屠宰、深耕基础业'
+      },
+      '惊门': {
+        short: '口才表达·官司破绽',
+        normal: '语言表达、演讲咨询、律师谈判、歌手播音、声音活跃',
+        po: '惊门门迫：内心焦虑猜疑、易起口舌摩擦、因表达惹压力',
+        wang: '惊恐官司、口舌是非、律师歌手、演讲大话、音响喇叭、破口裂纹',
+        weng: '凶门：能言善道、说话直接、漏洞破綻、吵架神经质、多疑官非',
+        obj: '音响喇叭、麦克风、乐器、破损裂口/缝隙、报警器',
+        career: '律师法务、讲师主播、歌手演艺、销售谈判、翻译咨询'
+      },
+      '开门': {
+        short: '事业公开·公司平台',
+        normal: '公开透明、工作事业、新局开启、店铺工厂、管理平台顺遂',
+        po: '开门门迫：平台受限、能力施展不开、职场感到压抑憋屈',
+        wang: '公开开始、顺利大方、工厂店铺、领导长辈、大门客厅办公桌',
+        weng: '吉门：工作事业、官方机构、法官领导、积极外向、拓展新局与开阔',
+        obj: '大门门面、客厅、办公桌、工厂店铺、明朗开阔空间',
+        career: '企业高管、开店创业、公职行政、大商业平台'
+      }
     };
+
     const STEM_DICT = {
-      '乙': { short: '柔和曲折', heaven: '委婉变通、柔和化解、希望生机、感情与艺术美感', earth: '底层带有韧性与温和底子，善于迂回解决问题', hidden: '暗处藏着柔性转机、情感考量或想温和过渡的心思' },
-      '丙': { short: '明朗显眼', heaven: '公开明亮、热情爆发、引人注目，也可能伴随急躁小乱子', earth: '底层有光亮、权威与渴望被看见的动力', hidden: '暗处藏着想发光、公开展示或按捺不住的急迫感' },
-      '丁': { short: '灵光精准', heaven: '灵光一闪、精准切入、玄学悟性、转机与核心亮点', earth: '脚下积攒着灵气、证件文字或精细的专业火种', hidden: '暗地里憋着神来之笔、关键灵感或破局的小妙招' },
-      '戊': { short: '钱财厚重', heaven: '现实价值、资金资本、客户预算、厚重踏实或明显阻挡', earth: '根基扎实，看重物质回报与实际落地', hidden: '心里暗暗记挂着变现赚钱、资源投入与实际收益' },
-      '己': { short: '细腻构思', heaven: '精细策划、想法丰富、向内琢磨，也易陷入私欲与小纠结', earth: '底层思虑细腻，藏着长期积累的小点子与执念', hidden: '暗处脑中念头翻涌、反复盘算细节或自我设限' },
-      '庚': { short: '硬核阻力', heaven: '硬核难题、清晰规则、刚强对手、果断切割或现实卡点', earth: '底层存在硬骨头、历史遗留阻力或极高门槛', hidden: '暗处顶着一股较劲的硬阻力，或是想痛快斩断纠缠' },
-      '辛': { short: '精准纠错', heaven: '细微痛点、挑错变革、精致颗粒、突破旧框的阵痛', earth: '过去踩过的坑、反复推敲过的细节与自我修正', hidden: '暗处对自身要求苛刻，总在挑刺纠错或酝酿变革' },
-      '壬': { short: '流动变化', heaven: '流动变化、聪明灵活、奔波拓展，或方向尚未完全定型', earth: '底层一直涌动着求变、破圈、不甘被困的能量', hidden: '心里暗暗动了流动、换赛道或打破常规的念头' },
-      '癸': { short: '隐秘深层', heaven: '隐秘信息、深层情绪、直觉网罗，或暂时看不清全貌', earth: '底层沉淀着隐私情绪、深水区洞察或未明朗的潜流', hidden: '暗处藏着说不出口的隐忧、隐私直觉或深层执念' }
+      '甲': {
+        short: '首领元帅·隐于六仪',
+        heaven: '尊贵首脑、突破第一、大树栋梁（盘中隐于六甲旬首/值符之下）',
+        earth: '根基自带领头气场与高阶规格',
+        hidden: '暗藏统筹主导、争先突破之心',
+        wang: '贵人、高档次、首脑、大人物（通常隐遁于六仪，以值符代之）',
+        weng: '阳木：突破、第一、董事长/名人、大树、金玉古董、带壳果实、头与筋骨',
+        obj: '大树、珍贵古董、首脑席位、带壳硬果',
+        health: '头部、筋骨、神经中枢'
+      },
+      '乙': {
+        short: '柔和曲折·中医艺术',
+        heaven: '委婉变通、曲折达成、希望转机、女性/艺术与温和美感',
+        earth: '底层带有韧性与温和底子，善于迂回缓冲',
+        hidden: '暗处藏着柔性转机、情感考量或温和过渡的心思',
+        wang: '日奇：曲折柔顺、希望转机；中医中药、艺人画家、妻女女友；葫芦/木雕/花草/弯曲管',
+        weng: '阴木：花草藤蔓、策划师、柔和依赖、柔顺细长、绳索关节',
+        obj: '中草药、葫芦、油画木雕、花草藤蔓、椅床、弯曲管道',
+        health: '肝胆、血管、神经、毛发、四肢弯曲关节'
+      },
+      '丙': {
+        short: '光明权柄·急躁乱子',
+        heaven: '公开明亮、热情权柄、引人注目，过旺则带乱子麻烦',
+        earth: '底层有光亮、权威排场与渴望被看见的动力',
+        hidden: '暗处藏着想发光、公开展示或按捺不住的急迫感',
+        wang: '月奇：光明权柄亦主悖乱麻烦；领导/男命第三者；圆形带柄红物、灯具电器、厨房炉灶',
+        weng: '阳火：太阳、名气、大红大紫、暴躁、证件、男命看第三者',
+        obj: '圆形/带柄物品、红色器物、灯具电器、厨房炉灶、光源',
+        health: '小肠、眼睛、血液心脏；炎症、肿块、发烧、红肿、高血压'
+      },
+      '丁': {
+        short: '希望灵光·证件电子',
+        heaven: '希望顺利、奇迹转机、灵光精准、玄学悟性与亮点',
+        earth: '脚下积攒灵气、证件文字或精细专业火种',
+        hidden: '暗地里憋着神来之笔、关键灵感或手术/破局节点',
+        wang: '星奇：希望达成、顺利奇迹；年轻女子/女命情人；香火蜡烛、证件契约、文字电子(丁+开多主手术)',
+        weng: '阴火：星星微光、证件合同、电子产品、针灸、玄学灵感、女命第三者',
+        obj: '证件票据、合同文字、香火蜡烛、小夜灯、手机电子件',
+        health: '心脏、血液、眼喉；炎症、妇科隐疾、针灸或手术刀口'
+      },
+      '戊': {
+        short: '钱财资本·房产厚重',
+        heaven: '现实价值、资金资本、投资预算、厚重踏实或明显阻挡',
+        earth: '根基扎实，看重物质回报、房产土地与实际落地',
+        hidden: '心里暗暗记挂着变现赚钱、本钱投入与实际收益',
+        wang: '阳土：钱财投资、资本厚重(“见戊三分笨”)；富人金融；阳宅房子、土地高墙、银行储藏室',
+        weng: '阳土：钱财资金、本钱房产、大楼高墙、诚实敦厚或固执',
+        obj: '现金资产、房子土地、高墙水泥、银行保险库、储藏室',
+        health: '胃、肋部、皮肤肌肉；脾胃不和、消化问题、硬块肿瘤'
+      },
+      '己': {
+        short: '私欲细腻·暗昧策划',
+        heaven: '精细策划、想法繁多、向内琢磨，易陷私欲与小纠结',
+        earth: '底层思虑细腻，藏着长期积累的小点子与私密执念',
+        hidden: '暗处念头翻涌、反复盘算细节、遮遮掩掩或自我设限',
+        wang: '阴土：欲望私欲、桃花暗昧；明堂、阴沟、坟墓、低洼垃圾场、暗室角落',
+        weng: '阴土：田园之土、私密地下、策划筹谋、斑痕垃圾、暗中盘算',
+        obj: '明堂院落、阴沟下水道、低洼处、垃圾角落、暗室、坟地',
+        health: '脾胃、腹部、肛肠；妇科暗疾、皮肤疮疡、难查明之暗病'
+      },
+      '庚': {
+        short: '阻隔硬核·对手道路',
+        heaven: '硬核难题、清晰阻力(“格”)、刚强对手、果断切割',
+        earth: '底层存在硬骨头、历史遗留阻力或极高现实门槛',
+        hidden: '暗处顶着一股较劲的硬阻力，或是想痛快斩断纠缠',
+        wang: '阳金：阻隔障碍、杀伐对立；仇人对手、公安法官、丈夫；道路关卡、金属锐器、大型机械',
+        weng: '阳金：刀斧阻碍、竞争对手、公安、骨骼、大路车祸、手术硬碰硬',
+        obj: '大路关卡、刀具锐器、大型机械、金属硬物、公检法场所',
+        health: '大肠、骨骼、肺、筋骨受损；突发外伤、骨折、刀伤、手术疼痛'
+      },
+      '辛': {
+        short: '错误瑕疵·精巧变革',
+        heaven: '细微痛点、挑错纠偏、精致颗粒、突破旧框的阵痛',
+        earth: '过去踩过的坑、反复推敲过的细节与自我修正',
+        hidden: '暗处对自身要求苛刻，总在挑刺纠错或酝酿变革',
+        wang: '阴金：错误瑕疵、错位罪人；技术人员/珠宝商；金银珠宝、保险柜、五金配件、残缺物',
+        weng: '阴金：首饰精巧之物、错误变革、手铐、针具、牙齿、敏感挑剔',
+        obj: '金银首饰、精巧五金、保险柜、针具、细小残缺破损物',
+        health: '肺、呼吸道、牙齿骨骼；咳嗽、骨裂、疤痕或旧疾'
+      },
+      '壬': {
+        short: '流动变动·困境波折',
+        heaven: '流动变化、聪明灵活、奔波拓展，或方向尚未定型',
+        earth: '底层一直涌动着求变、破圈、不甘被困的能量',
+        hidden: '心里暗暗动了流动、换赛道、打破常规或被缠住的念头',
+        wang: '阳水：困境束缚、大麻烦乃至牢狱，亦主流动变动；江河急流/自来水管、大路物流车船',
+        weng: '阳水：大水流动、奔波变化、网络物流、血液循环、捉摸不定',
+        obj: '江河喷泉、急流自来水管、物流交通、网络数据流、车船',
+        health: '膀胱、血液循环、泌尿系统；水肿、感染、流感'
+      },
+      '癸': {
+        short: '天罗隐秘·深层静水',
+        heaven: '隐秘信息、深层情绪、直觉网罗，易陷入被动迷局',
+        earth: '底层沉淀隐私情绪、深水区洞察或未明朗的潜流',
+        hidden: '暗处藏着说不出口的隐忧、隐私直觉或受困无力感',
+        wang: '阴水：天罗地网、严重束缚被动；现代多涉性、暗昧隐秘；死水/鱼缸/下水道/暗室卫生间',
+        weng: '阴水：雨露眼泪、黑夜隐私、暗昧液体、玄学潜流、肾脏',
+        obj: '死水静水、鱼缸、下水道地下水、网状物、暗室、卫生间',
+        health: '肾脏、生殖泌尿系统；肾虚、暗疾、抑郁受困'
+      }
     };
 
     const ELEMENT_GEN = { '木': '火', '火': '土', '土': '金', '金': '水', '水': '木' };
@@ -1527,24 +1954,27 @@
 
     function generatePalaceReading(c, p) {
       if (p.isCenter) {
-        return `中五宫不独立落八门八神。本局中宫地盘寄干【${c.centerStem}】寄坤2宫；天禽星与寄干【${c.centerStem}】随天芮星落【${PALACE_META[c.qinLandingPalace].fullName}】。`;
+        return `中五宫不独立落八门八神。本局中宫地盘寄干【${c.centerStem}】寄坤2宫；天禽星与寄干【${c.centerStem}】随天芮星落【${PALACE_META[c.qinLandingPalace].fullName}】（依王凤麟/翁子奇法，中宫厚重能量随所落宫位同参）。`;
       }
       const gI = GOD_DICT[p.god], sI = STAR_DICT[p.star], dI = DOOR_DICT[p.door];
       const hM = p.heavenStems[0].stem, eM = p.earthStems[0].stem, hidM = p.hiddenStems[0];
       let statusLead = '';
       if (!p.hasSiHai) {
-        statusLead = '本宫无击刑、门迫、入墓与空亡，属于能量顺畅的干净宫位。';
+        statusLead = '本宫无击刑、门迫、入墓与空亡，属于能量通透顺畅的干净宫位。';
       } else {
         const issues = [];
-        if (p.harmTags.some(t => t.type === 'jixing' || t.type === 'both')) issues.push('击刑（核心痛点，易拧巴受损）');
+        if (p.harmTags.some(t => t.type === 'jixing' || t.type === 'both')) issues.push('击刑（核心病灶，易拧巴受损）');
         if (p.isMenPo) issues.push(`${p.door}门迫（能量施展不开、费力内耗）`);
         if (p.harmTags.some(t => t.type === 'rumu' || t.type === 'both')) issues.push('入墓（能力或信息被罩住、难发力）');
-        if (p.isVoid) issues.push(p.isHorse ? '空亡逢马星冲空（动则破虚变实）' : '空亡（可切换“空亡转宫”查深层去向）');
-        statusLead = `本宫四害提示：${issues.join('；')}。`;
+        if (p.isVoid) issues.push(p.isHorse ? '空亡逢马星冲空（动则破虚变实）' : '空亡（信息转移，可切“转宫”查深层去向）');
+        statusLead = `四害病灶：${issues.join('；')}。`;
       }
-      const sTxt = p.hasSiHai ? sI.harm : sI.normal;
-      const dTxt = p.isMenPo ? dI.po : dI.normal;
-      return `${statusLead}顶层【${p.god}】配【${p.star}${p.hasQin ? '(带天禽)' : ''}】呈${gI.short}与${sI.short}之象（${sTxt}）；【${p.door}】表现为${dTxt}。天盘【${p.heavenStems.map(x => x.stem).join('')}】主${STEM_DICT[hM].heaven}；地盘【${p.earthStems.map(x => x.stem).join('')}】主${STEM_DICT[eM].earth}；暗处隐干【${p.hiddenStems.join('')}】暗示：${hidM ? STEM_DICT[hidM].hidden : '暂无'}。${p.isHorse && !p.isVoid ? `外挂马星(${p.horseBranch})主变动提速、宜主动破局。` : ''}`;
+      const schoolHint = state.dictSchool === 'wang'
+        ? `【王凤麟直读】${p.god}(${gI.wang.split('（')[0]})＋${p.star}(${sI.wang.split('；')[0]})＋${p.door}(${dI.wang.split('，')[0]})。`
+        : state.dictSchool === 'weng'
+          ? `【翁子奇直读】${p.god}(${gI.weng})＋${p.star}(${sI.weng})＋${p.door}(${dI.weng})。`
+          : `组合直读（三象成一事）：顶层【${p.god}】配【${p.star}${p.hasQin ? '(带天禽)' : ''}】，显${gI.short}与${sI.short}之象；人盘【${p.door}】表现为${p.isMenPo ? dI.po : dI.normal}。`;
+      return `${statusLead}${schoolHint}表象天盘【${p.heavenStems.map(x => x.stem).join('')}】主${STEM_DICT[hM].heaven}；底牌地盘【${p.earthStems.map(x => x.stem).join('')}】主${STEM_DICT[eM].earth}；暗处隐干【${p.hiddenStems.join('')}】透露：${hidM ? STEM_DICT[hidM].hidden : '暂无'}。${p.isHorse && !p.isVoid ? `外挂马星(${p.horseBranch})主提速变动、宜主动破局。` : ''}`;
     }
 
     /* =========================================================================
@@ -1555,7 +1985,10 @@
       selectedPalace: 3,
       filterMode: 'all',
       traceMode: 'fangong',
-      rightTab: 'detail',
+      rightTab: 'detail',     // detail | months | dict
+      dictSchool: 'both',     // both | wang | weng
+      dictCat: 'stem',        // stem | door | star | god
+      expandedSix: {},        // cardKey -> boolean
       history: []
     };
     const STORAGE_KEY = 'yinpan_qimen_history_v1';
@@ -1604,11 +2037,13 @@
       document.querySelectorAll('.trace-btn').forEach(b => {
         b.classList.toggle('t-active', b.dataset.trace === state.traceMode);
       });
-      const isD = state.rightTab === 'detail';
-      document.getElementById('tab-detail').classList.toggle('active', isD);
-      document.getElementById('tab-months').classList.toggle('active', !isD);
-      document.getElementById('panel-detail').classList.toggle('hidden', !isD);
-      document.getElementById('panel-months').classList.toggle('hidden', isD);
+      const tab = state.rightTab;
+      document.getElementById('tab-detail').classList.toggle('active', tab === 'detail');
+      document.getElementById('tab-months').classList.toggle('active', tab === 'months');
+      document.getElementById('tab-dict').classList.toggle('active', tab === 'dict');
+      document.getElementById('panel-detail').classList.toggle('hidden', tab !== 'detail');
+      document.getElementById('panel-months').classList.toggle('hidden', tab !== 'months');
+      document.getElementById('panel-dict').classList.toggle('hidden', tab !== 'dict');
     }
 
     function renderGrid() {
@@ -1701,17 +2136,65 @@
       if (!p.isCenter) {
         const gI = GOD_DICT[p.god], sI = STAR_DICT[p.star], dI = DOOR_DICT[p.door];
         const hM = p.heavenStems[0], eM = p.earthStems[0], hidM = p.hiddenStems[0];
+        const sch = state.dictSchool;
+        const pickText = (dict, fallback) => {
+          if (!dict) return fallback;
+          if (sch === 'wang') return dict.wang;
+          if (sch === 'weng') return dict.weng;
+          return fallback;
+        };
         const cards = [
-          { l: '八神·心念', t: `${p.god} · ${gI.short}`, d: p.hasSiHai ? gI.harm : gI.normal, c: '' },
-          { l: '九星·天性', t: `${p.star}${p.hasQin ? '禽' : ''} · ${sI.short}`, d: p.hasSiHai ? sI.harm : sI.normal, c: '' },
-          { l: '八门·处境', t: `${p.door}${p.isMenPo ? '(迫)' : ''} · ${dI.short}`, d: p.isMenPo ? dI.po : dI.normal, c: p.isMenPo ? 'color:#fb7185' : '' },
-          { l: '天盘·表象', t: `${p.heavenStems.map(x => x.stem).join('')} · ${STEM_DICT[hM.stem].short}`, d: STEM_DICT[hM.stem].heaven, c: '' },
-          { l: '地盘·根基', t: `${p.earthStems.map(x => x.stem).join('')} · ${STEM_DICT[eM.stem].short}`, d: STEM_DICT[eM.stem].earth, c: '' },
-          { l: '隐干·暗意', t: `${p.hiddenStems.join('')} · ${hidM ? STEM_DICT[hidM].short : '无'}`, d: hidM ? STEM_DICT[hidM].hidden : '无', c: '' }
+          {
+            key: 'god', l: '八神·心念', t: `${p.god} · ${gI.short}`,
+            d: pickText(gI, p.hasSiHai ? gI.harm : gI.normal), c: '', dict: gI, extraLbl: '病/态', extraVal: gI.health
+          },
+          {
+            key: 'star', l: '九星·天性', t: `${p.star}${p.hasQin ? '禽' : ''} · ${sI.short}`,
+            d: pickText(sI, p.hasSiHai ? sI.harm : sI.normal), c: '', dict: sI, extraLbl: '病/态', extraVal: sI.health
+          },
+          {
+            key: 'door', l: '八门·处境', t: `${p.door}${p.isMenPo ? '(迫)' : ''} · ${dI.short}`,
+            d: p.isMenPo ? dI.po : pickText(dI, dI.normal), c: p.isMenPo ? 'color:#fb7185' : '', dict: dI, extraLbl: '职业', extraVal: dI.career
+          },
+          {
+            key: 'hstem', l: '天盘·表象', t: `${p.heavenStems.map(x => x.stem).join('')} · ${STEM_DICT[hM.stem].short}`,
+            d: pickText(STEM_DICT[hM.stem], STEM_DICT[hM.stem].heaven), c: '', dict: STEM_DICT[hM.stem], extraLbl: '人体', extraVal: STEM_DICT[hM.stem].health
+          },
+          {
+            key: 'estem', l: '地盘·底牌', t: `${p.earthStems.map(x => x.stem).join('')} · ${STEM_DICT[eM.stem].short}`,
+            d: pickText(STEM_DICT[eM.stem], STEM_DICT[eM.stem].earth), c: '', dict: STEM_DICT[eM.stem], extraLbl: '人体', extraVal: STEM_DICT[eM.stem].health
+          },
+          {
+            key: 'hidden', l: '隐干·暗意', t: `${p.hiddenStems.join('')} · ${hidM ? STEM_DICT[hidM].short : '无'}`,
+            d: hidM ? pickText(STEM_DICT[hidM], STEM_DICT[hidM].hidden) : '无', c: '', dict: hidM ? STEM_DICT[hidM] : null, extraLbl: '人体', extraVal: hidM ? STEM_DICT[hidM].health : ''
+          }
         ];
-        sixHtml = `<div class="sec-box"><div class="sec-title">六符号速解</div><div class="six-grid">${
-          cards.map(k => `<div class="six-item"><div class="six-lbl">${k.l}</div><div class="six-ttl" style="${k.c}">${k.t}</div><div class="six-desc">${k.d}</div></div>`).join('')
-        }</div></div>`;
+        const schTag = sch === 'wang' ? '王' : (sch === 'weng' ? '翁' : '合');
+        sixHtml = `<div class="sec-box">
+          <div class="school-bar">
+            <span class="sec-title">六符号象意（点卡展开双派）</span>
+            <div class="school-pills">
+              <button type="button" class="sch-btn${sch === 'both' ? ' active' : ''}" data-school="both">融合</button>
+              <button type="button" class="sch-btn${sch === 'wang' ? ' active' : ''}" data-school="wang">王凤麟</button>
+              <button type="button" class="sch-btn${sch === 'weng' ? ' active' : ''}" data-school="weng">翁子奇</button>
+            </div>
+          </div>
+          <div class="six-grid">${cards.map(k => {
+            const exp = !!state.expandedSix[k.key];
+            const extraHtml = (exp && k.dict) ? `<div class="six-extra">
+              <div><span class="tag-w">【王凤麟】</span>${k.dict.wang}</div>
+              <div><span class="tag-z">【翁子奇】</span>${k.dict.weng}</div>
+              <div><b>物象/环境：</b>${k.dict.obj}</div>
+              <div><b>${k.extraLbl}：</b>${k.extraVal}</div>
+            </div>` : '';
+            return `<div class="six-item${exp ? ' expanded' : ''}" data-sixkey="${k.key}">
+              <div class="six-head-row"><span class="six-lbl">${k.l}</span><span class="six-badge">${exp ? '收起' : schTag}</span></div>
+              <div class="six-ttl" style="${k.c}">${k.t}</div>
+              <div class="six-desc">${k.d}</div>
+              ${extraHtml}
+            </div>`;
+          }).join('')}</div>
+        </div>`;
       }
 
       const nmP = PALACE_META[c.yongShenPalaces.nianming.palace];
@@ -1754,6 +2237,54 @@
         btn.addEventListener('click', () => {
           state.selectedPalace = Number(btn.dataset.jump);
           renderAll();
+        });
+      });
+      el.querySelectorAll('.sch-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.dictSchool = btn.dataset.school;
+          renderDetail();
+        });
+      });
+      el.querySelectorAll('.six-item[data-sixkey]').forEach(card => {
+        card.addEventListener('click', () => {
+          const k = card.dataset.sixkey;
+          state.expandedSix[k] = !state.expandedSix[k];
+          renderDetail();
+        });
+      });
+    }
+
+    function renderDict() {
+      const cat = state.dictCat;
+      const mapInfo = {
+        stem: { title: '十天干', data: STEM_DICT, keys: ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'], extraLbl: '人体/疾病', extraKey: 'health' },
+        door: { title: '八门', data: DOOR_DICT, keys: ['开门', '休门', '生门', '伤门', '杜门', '景门', '死门', '惊门'], extraLbl: '常见职业', extraKey: 'career' },
+        star: { title: '九星', data: STAR_DICT, keys: ['天蓬', '天任', '天冲', '天辅', '天英', '天芮', '天禽', '天柱', '天心'], extraLbl: '疾病参考', extraKey: 'health' },
+        god:  { title: '八神', data: GOD_DICT,  keys: ['值符', '螣蛇', '太阴', '六合', '白虎', '玄武', '九地', '九天'], extraLbl: '病态参考', extraKey: 'health' }
+      };
+      const cur = mapInfo[cat];
+      const el = document.getElementById('panel-dict');
+      el.innerHTML = `<div class="dict-cat-bar">
+          <button type="button" class="dict-cat-btn${cat === 'stem' ? ' active' : ''}" data-dcat="stem">十天干</button>
+          <button type="button" class="dict-cat-btn${cat === 'door' ? ' active' : ''}" data-dcat="door">八门</button>
+          <button type="button" class="dict-cat-btn${cat === 'star' ? ' active' : ''}" data-dcat="star">九星</button>
+          <button type="button" class="dict-cat-btn${cat === 'god' ? ' active' : ''}" data-dcat="god">八神</button>
+        </div>
+        <div class="dict-tip">综合整理：<b>王凤麟</b>道家阴盘奇门（全息直读/无吉凶/风水病象）与<b>翁子奇</b>子奇门《九宫奇门》（单象不论事，双象可定位，三象成一事）。</div>
+        <div class="dict-list">${cur.keys.map(k => {
+          const d = cur.data[k];
+          return `<div class="dict-card">
+            <div class="dict-card-head"><span class="dict-sym">${k}</span><span class="dict-kw">${d.short}</span></div>
+            <div class="dict-line"><span class="dl-w">【王凤麟】</span>${d.wang}</div>
+            <div class="dict-line"><span class="dl-z">【翁子奇】</span>${d.weng}</div>
+            <div class="dict-line"><span class="dl-k">物象/环境：</span>${d.obj}</div>
+            <div class="dict-line"><span class="dl-k">${cur.extraLbl}：</span>${d[cur.extraKey]}</div>
+          </div>`;
+        }).join('')}</div>`;
+      el.querySelectorAll('.dict-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.dictCat = btn.dataset.dcat;
+          renderDict();
         });
       });
     }
@@ -1800,6 +2331,7 @@
       renderGrid();
       renderDetail();
       renderMonths();
+      renderDict();
     }
 
     /* =========================================================================
@@ -2023,6 +2555,7 @@
       document.querySelectorAll('.trace-btn').forEach(btn => btn.addEventListener('click', () => { state.traceMode = btn.dataset.trace; renderControls(); renderGrid(); }));
       document.getElementById('tab-detail').addEventListener('click', () => { state.rightTab = 'detail'; renderControls(); });
       document.getElementById('tab-months').addEventListener('click', () => { state.rightTab = 'months'; renderControls(); });
+      document.getElementById('tab-dict').addEventListener('click', () => { state.rightTab = 'dict'; renderControls(); renderDict(); });
     });
   </script>
 </body>
