@@ -753,6 +753,13 @@
       display: flex;
       flex-direction: column;
       gap: 3px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .full-sym-card:hover { border-color: #3f4659; }
+    .full-sym-card.expanded {
+      background: #181c26;
+      border-color: #4f63a8;
     }
     .fsc-head {
       display: flex;
@@ -760,12 +767,39 @@
       justify-content: space-between;
       gap: 6px;
     }
+    .fsc-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
     .fsc-name { font-size: 13px; font-weight: 600; color: #fff; }
-    .fsc-role { font-size: 10px; color: #93c5fd; background: rgba(59,130,246,0.14); padding: 1px 5px; border-radius: 4px; }
+    .fsc-role { font-size: 10px; color: #93c5fd; background: rgba(59,130,246,0.14); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+    .fsc-arrow { font-size: 10px; color: #71717a; }
+    .fsc-brief { font-size: 11px; color: #b4b4bd; line-height: 1.44; }
+    .fsc-detail {
+      margin-top: 4px;
+      padding-top: 5px;
+      border-top: 1px dashed #313647;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
     .fsc-line { font-size: 11px; color: #d4d4d8; line-height: 1.48; }
     .fsc-line .tw { color: #fcd34d; font-weight: 500; }
     .fsc-line .tz { color: #6ee7b7; font-weight: 500; }
     .fsc-line .tk { color: #a1a1aa; font-weight: 500; }
+    .btn-ghost-xs {
+      border: 1px solid #303546;
+      background: #161821;
+      color: #a1a1aa;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 10.5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-ghost-xs:hover { color: #fff; border-color: #4f63a8; }
     .pop-toggle-row {
       display: inline-flex;
       align-items: center;
@@ -1302,34 +1336,6 @@
     </div>
   </div>
 
-  <!-- 本宫全息象意即时弹窗 (点击宫位自动呈现当前宫位全部象意、四害与组合参考) -->
-  <div id="modal-palace" class="modal-mask hidden">
-    <div class="modal-sheet palace-sheet">
-      <div class="palace-sheet-head">
-        <div class="psh-top">
-          <div id="mp-title" class="psh-title">宫位全息象意</div>
-          <button class="modal-close" data-close="modal-palace" type="button">&times;</button>
-        </div>
-        <div class="psh-sub">
-          <div id="mp-badges" class="tag-row"></div>
-          <div class="school-pills" id="mp-school-pills">
-            <button type="button" class="sch-btn" data-school="both">融合</button>
-            <button type="button" class="sch-btn" data-school="wang">王凤麟</button>
-            <button type="button" class="sch-btn" data-school="weng">翁子奇</button>
-          </div>
-        </div>
-      </div>
-      <div id="mp-body" class="palace-sheet-body"></div>
-      <div class="palace-sheet-foot">
-        <label class="pop-toggle-row">
-          <input type="checkbox" id="chk-auto-popup" checked />
-          <span>点宫自动弹出全息象意</span>
-        </label>
-        <button class="btn btn-light btn-sm" data-close="modal-palace" type="button">返回九宫盘</button>
-      </div>
-    </div>
-  </div>
-
   <!-- 历史记录 Modal -->
   <div id="modal-history" class="modal-mask hidden">
     <div class="modal-sheet">
@@ -1530,6 +1536,7 @@
     const GOD_DICT = {
       '值符': {
         short: '最高权威·核心靠山',
+        brief: '最高级别、名牌正品、大领导/权威贵人、关键转机、核心靠山',
         normal: '最高级别、名贵正统、核心靠山、大老板/领导、关键转机',
         harm: '遇四害易显高傲、眼高手低、架子放不下或高开低走',
         wang: '最高级别、名贵高档、大领导、权威贵人、原版正品、吉祥护佑（测病主症状明显易辨）',
@@ -1539,6 +1546,7 @@
       },
       '螣蛇': {
         short: '虚幻变化·纠缠缠绵',
+        brief: '虚幻变化、纠缠反复、谎言噩梦、灵异直觉；绳索电线、弯路花纹物',
         normal: '细腻直觉、灵动变化、反复无常、缠绕牵绊、玄学感应',
         harm: '遇四害易虚惊失眠、焦虑多梦、谎言欺哄或纠结缠绵难脱',
         wang: '虚幻、变化、纠缠、谎言、噩梦、精怪灵异、反复无常、蛇形或带花纹之物',
@@ -1548,6 +1556,7 @@
       },
       '太阴': {
         short: '暗中策划·私密细腻',
+        brief: '阴暗私密、暗中策划、细腻精致、第三者；金银首饰、地下暗室',
         normal: '阴柔沉静、暗中筹划、隐秘信息、细腻精致、贵人暗助',
         harm: '遇四害易思虑过重、闷在心里猜忌、暗处藏私或小动作不断',
         wang: '阴暗、秘密、策划、细腻精美、金银首饰、私密行为、暗中之人/第三者',
@@ -1557,6 +1566,7 @@
       },
       '六合': {
         short: '合作多量·婚姻中介',
+        brief: '数量多、合作合同、婚姻和合、中介团队；成双成对之物、花园',
         normal: '合作谈判、婚姻感情、中间人/中介、数量多、温和凝聚',
         harm: '遇四害易关系分散拉扯、多而不精、口头承诺落空或牵连过广',
         wang: '数量多、合作合同、婚姻和合、中间人、大众群聚、和气中介',
@@ -1566,6 +1576,7 @@
       },
       '白虎': {
         short: '刚猛硬核·高压锐利',
+        brief: '凶猛刚强、血光手术、骨折冲突、公检法军警、技术过硬；金属锐器',
         normal: '威猛果断、技术过硬、魄力强劲、公检法军警、锐利干脆',
         harm: '遇四害易冲突爆发、脾气急躁、血光手术、骨折伤痛或压力紧绷',
         wang: '凶猛、血光、手术、暴力、刚强威严、军警公检法、骨折、锐利金属',
@@ -1575,6 +1586,7 @@
       },
       '玄武': {
         short: '暗昧直觉·迷雾玄妙',
+        brief: '暗昧迷糊、偷盗欺骗、假冒伪劣、玄学灵感；暗水管道、黑色仿品',
         normal: '灵性直觉、玄学悟性、信息不透明、头脑活络、看穿暗流',
         harm: '遇四害易迷糊失真、欺骗偷盗、假冒伪劣、暗昧桃花或遇小人',
         wang: '偷盗欺骗、假冒伪劣、暗昧不明、风流桃花、走私、黑色小偷、谎言',
@@ -1584,6 +1596,7 @@
       },
       '九地': {
         short: '沉稳潜藏·长久慢节奏',
+        brief: '稳定缓慢、固执长久、低调潜藏、地基根基；地下室、低矮旧物',
         normal: '稳健沉淀、低调节制、长久积累、根基厚实、口碑复购',
         harm: '遇四害易保守停滞、进度拖慢、消极沉闷、固执难转弯',
         wang: '稳定、固执、长久缓慢、矮小地下、内向包容、吝啬低谷',
@@ -1593,6 +1606,7 @@
       },
       '九天': {
         short: '高远公开·宏大飞跃',
+        brief: '高大远大、外地外销、公开高调、格局上限；高空飞机、顶层广告',
         normal: '高视角格局、远大目标、公开曝光、上升拓展、声势明亮',
         harm: '遇四害易好高骛远、脱离现实、浮躁张扬或期待落空',
         wang: '高大、远大理想、傲慢高调、宏观扩张、天空飞机、远方目标',
@@ -1605,6 +1619,7 @@
     const STAR_DICT = {
       '天蓬': {
         short: '胆大跨界·大智慧',
+        brief: '大、胆大冒险、大智慧、风投跨界、大盗/暗昧；江海大水、夜场',
         normal: '魄力大、敢闯敢干、大智慧、跨界整合、金融投资与大局运作',
         harm: '遇四害易欲望过盛、冒险投机、不守规则、资金大进大出损耗',
         wang: '大、胆大、风险投资、大盗/黑道背景、水产暗昧、大智慧、善于变化',
@@ -1614,6 +1629,7 @@
       },
       '天任': {
         short: '踏实勤恳·不动产',
+        brief: '踏实固执、农夫基层、不动产种植、慢热扛事；山坡台阶、砖瓦地皮',
         normal: '踏实稳重、任劳任怨、诚实厚道、耐力持久、房地产与基层实干',
         harm: '遇四害易固执死板、不知变通、进展拖延、背负过重压力',
         wang: '农夫基层、地主地产、种植业、固执保守、驼背、不动产、大山台阶',
@@ -1623,6 +1639,7 @@
       },
       '天冲': {
         short: '雷厉快速·爆发力',
+        brief: '雷厉风行、冲动快猛、声音大、军人运动；车船交通、木材雷电',
         normal: '行动迅捷、爽快直率、雷厉风行、敢拼突破、车辆运输与竞技',
         harm: '遇四害易冲动鲁莽、脾气暴躁、急于求成、虎头蛇尾起冲突',
         wang: '雷厉风行、冲动快猛、声音大、车船交通、武术干练、木材',
@@ -1632,6 +1649,7 @@
       },
       '天辅': {
         short: '文雅教化·策划悟性',
+        brief: '文化学校、老师设计、高悟性策划；花草细长条物（亦防被管/传染）',
         normal: '文雅有修养、高悟性、教育文化、策划设计、导师型框架思维',
         harm: '遇四害易优柔寡断、书生气重、空想少做；阴盘亦需防传染受管',
         wang: '文化学校、老师设计、美观文雅、细长条物(绳/路/发)；亦象被看管、传染源',
@@ -1641,6 +1659,7 @@
       },
       '天英': {
         short: '名气视觉·电子火象',
+        brief: '名气美丽、火与血光、暴躁爱面子；电子产品、灯具屏幕、广告舞台',
         normal: '聪明亮眼、视觉审美、公开曝光、电子网络、餐饮传媒与热情呈现',
         harm: '遇四害易急躁虚荣、爱面子内耗、浮躁短热、口舌与血光上火',
         wang: '表象虚像、火与血光、暴躁虚荣、名气美丽、电子广告传媒',
@@ -1650,6 +1669,7 @@
       },
       '天芮': {
         short: '病灶问题·钻研求学',
+        brief: '病灶病因、问题症结、学生求学者、孕妇、旧物垃圾场、慢性阴暗',
         normal: '极爱学习钻研、善于抓病灶问题、包容厚重、有师友求学缘',
         harm: '遇四害易陷入缺陷故障、慢性缠绵、反复纠结痛点或身心疲惫',
         wang: '病灶病因、病人、学生求学者、孕妇、阴暗旧物、垃圾场、农资包容',
@@ -1659,6 +1679,7 @@
       },
       '天禽': {
         short: '中正厚重·多重身份',
+        brief: '中正忠厚、中间人、兼职多重身份、缓冲化解（随天芮同参）',
         normal: '中正大气、忠厚老实、统筹包容、承上启下、兼职或多才多艺',
         harm: '随天芮同宫逢四害时，易被问题牵连、顾虑过多而缺决断',
         wang: '中央厚重之性、中间人、忠厚老实、转折兼职、多重身份与承载化解',
@@ -1668,6 +1689,7 @@
       },
       '天柱': {
         short: '顶梁口才·破坏修复',
+        brief: '破坏毁坏、顶梁柱、口才辩论、律师演说；支柱金属、音响破旧维修',
         normal: '能言善道、顶梁柱担当、律师演讲、犀利拆解、坚硬金属与规则',
         harm: '遇四害易口舌是非、尖刻破坏、破旧折损、辩论抬杠或意外损伤',
         wang: '破坏毁坏、顶梁柱支持、破旧坚硬金属、口才辩论、娱乐KTV、病温床',
@@ -1677,6 +1699,7 @@
       },
       '天心': {
         short: '管理医疗·玄学谋略',
+        brief: '领导管理、医生医药(偏西医)、心机谋略、道家玄学、精密诊断',
         normal: '统筹管理、理性谋略、医生医药、高层领导、宗教玄学与精密诊断',
         harm: '遇四害易工于心计、冷漠挑剔、控制欲强或过度算计',
         wang: '领导管理、医生医药(偏西医西药)、心机谋略、骨骼、公检法高层',
@@ -1689,6 +1712,7 @@
     const DOOR_DICT = {
       '休门': {
         short: '休闲贵人·柔和舒缓',
+        brief: '休闲休息、贵人相助、安逸退休、公职后勤；卧室茶室、卫生间水边',
         normal: '休养生息、贵人扶持、温和顺畅、公职内敛、从容推进',
         po: '休门门迫：想歇却歇不踏实、懒散拖延、贵人帮不上力',
         wang: '休闲休息、贵人相助、安逸隐退、公职闲职策划、卧室卫生间水边',
@@ -1698,6 +1722,7 @@
       },
       '生门': {
         short: '利润生机·房产财源',
+        brief: '生意利润、生机财运、房地产资产、增长；门面阳台、财位绿植',
         normal: '生机活力、财运利润、房产资产、生意增长、充满活路',
         po: '生门门迫：求财费力不讨好、利润被挤压、模式跑得憋屈',
         wang: '生机财运、利润生长、积极存活、房屋财位、门面阳台绿植',
@@ -1707,6 +1732,7 @@
       },
       '伤门': {
         short: '博弈竞争·车辆伤损',
+        brief: '伤害损失、竞争冲动、车祸讨债、军警运动；汽车机械、道路破损物',
         normal: '行动果决、竞技搏杀、直击痛点、车辆奔波、敢抢敢拼',
         po: '伤门门迫：用力过猛易自我内耗、跟自己较劲、冲突损耗',
         wang: '伤害损失、竞争冲动、公安武警、讨债车祸、破损物、道路伤口',
@@ -1716,6 +1742,7 @@
       },
       '杜门': {
         short: '技术保密·闭塞深耕',
+        brief: '技术保密、堵塞不通、躲藏闭塞、IT研发军警；墙壁密室、技术资料',
         normal: '专业技术、保密沉淀、专注钻研、躲开纷扰、守密门槛',
         po: '杜门门迫：思路堵车、闷在里面施展不开、越憋越烦躁',
         wang: '技术保密、堵塞不通、躲藏不响、墙壁紧闭门窗、不通风角落密室',
@@ -1725,6 +1752,7 @@
       },
       '景门': {
         short: '文书图像·电子名气',
+        brief: '光明名气、合同证件、文案广告、电子火象；手机电脑屏幕、灯牌奖状',
         normal: '视觉画面、合同文书、广告传媒、名声展示、蓝图策划',
         po: '景门门迫：包装或计划显得虚浮、费力展示却难达预期',
         wang: '光明名气、美丽文章、合同契约、争吵血光、灯具屏幕、奖状照相机',
@@ -1734,6 +1762,7 @@
       },
       '死门': {
         short: '玄学沉淀·地皮终结',
+        brief: '死板固执、地皮丧事、神佛玄学、终结停滞；石块坟墓、墙角旧物',
         normal: '沉心修习、佛道玄学、了断旧局、不动如山、地皮与深厚根基',
         po: '死门门迫：易钻死胡同、心态僵化压抑、执念卡死难转弯',
         wang: '死板固执、地契丧事、痛苦结束、死水石块坟墓、墙角旧物',
@@ -1743,6 +1772,7 @@
       },
       '惊门': {
         short: '口才表达·官司破绽',
+        brief: '口舌官司、律师歌手、演讲谈判、惊恐破绽；音响喇叭、裂口缝隙',
         normal: '语言表达、演讲咨询、律师谈判、歌手播音、声音活跃',
         po: '惊门门迫：内心焦虑猜疑、易起口舌摩擦、因表达惹压力',
         wang: '惊恐官司、口舌是非、律师歌手、演讲大话、音响喇叭、破口裂纹',
@@ -1752,6 +1782,7 @@
       },
       '开门': {
         short: '事业公开·公司平台',
+        brief: '公开开始、工作事业、公司店铺、领导官方；大门客厅、办公桌',
         normal: '公开透明、工作事业、新局开启、店铺工厂、管理平台顺遂',
         po: '开门门迫：平台受限、能力施展不开、职场感到压抑憋屈',
         wang: '公开开始、顺利大方、工厂店铺、领导长辈、大门客厅办公桌',
@@ -1764,6 +1795,7 @@
     const STEM_DICT = {
       '甲': {
         short: '首领元帅·隐于六仪',
+        brief: '首脑、第一、大人物、栋梁大树（盘中隐于六甲旬首/值符）',
         heaven: '尊贵首脑、突破第一、大树栋梁（盘中隐于六甲旬首/值符之下）',
         earth: '根基自带领头气场与高阶规格',
         hidden: '暗藏统筹主导、争先突破之心',
@@ -1774,6 +1806,7 @@
       },
       '乙': {
         short: '柔和曲折·中医艺术',
+        brief: '曲折、柔顺、希望转机；中医中药、女人、花草藤蔓与弯曲之物',
         heaven: '委婉变通、曲折达成、希望转机、女性/艺术与温和美感',
         earth: '底层带有韧性与温和底子，善于迂回缓冲',
         hidden: '暗处藏着柔性转机、情感考量或温和过渡的心思',
@@ -1784,6 +1817,7 @@
       },
       '丙': {
         short: '光明权柄·急躁乱子',
+        brief: '光明、权柄、乱子麻烦；圆形带柄红物、灯具电器、厨房炉灶',
         heaven: '公开明亮、热情权柄、引人注目，过旺则带乱子麻烦',
         earth: '底层有光亮、权威排场与渴望被看见的动力',
         hidden: '暗处藏着想发光、公开展示或按捺不住的急迫感',
@@ -1794,6 +1828,7 @@
       },
       '丁': {
         short: '希望灵光·证件电子',
+        brief: '希望达成、奇迹、灵感亮点；证件合同、香火蜡烛、电子尖细物',
         heaven: '希望顺利、奇迹转机、灵光精准、玄学悟性与亮点',
         earth: '脚下积攒灵气、证件文字或精细专业火种',
         hidden: '暗地里憋着神来之笔、关键灵感或手术/破局节点',
@@ -1804,6 +1839,7 @@
       },
       '戊': {
         short: '钱财资本·房产厚重',
+        brief: '钱财、投资、厚重实在（见戊三分笨）；房子土地、墙面水泥',
         heaven: '现实价值、资金资本、投资预算、厚重踏实或明显阻挡',
         earth: '根基扎实，看重物质回报、房产土地与实际落地',
         hidden: '心里暗暗记挂着变现赚钱、本钱投入与实际收益',
@@ -1814,6 +1850,7 @@
       },
       '己': {
         short: '私欲细腻·暗昧策划',
+        brief: '欲望私欲、桃花暗昧、策划琢磨；低洼角落、阴沟明堂、坟墓垃圾',
         heaven: '精细策划、想法繁多、向内琢磨，易陷私欲与小纠结',
         earth: '底层思虑细腻，藏着长期积累的小点子与私密执念',
         hidden: '暗处念头翻涌、反复盘算细节、遮遮掩掩或自我设限',
@@ -1824,6 +1861,7 @@
       },
       '庚': {
         short: '阻隔硬核·对手道路',
+        brief: '阻隔障碍、仇人对手、刚强杀伐；大路关卡、大型金属锐器',
         heaven: '硬核难题、清晰阻力(“格”)、刚强对手、果断切割',
         earth: '底层存在硬骨头、历史遗留阻力或极高现实门槛',
         hidden: '暗处顶着一股较劲的硬阻力，或是想痛快斩断纠缠',
@@ -1833,17 +1871,19 @@
         health: '大肠、骨骼、肺、筋骨受损；突发外伤、骨折、刀伤、手术疼痛'
       },
       '辛': {
-        short: '错误瑕疵·精巧变革',
-        heaven: '细微痛点、挑错纠偏、精致颗粒、突破旧框的阵痛',
-        earth: '过去踩过的坑、反复推敲过的细节与自我修正',
+        short: '错误瑕疵·一颗一颗',
+        brief: '错误、瑕疵、罪人、变革；一颗一颗的颗粒状物品（珠宝、首饰、米粒、药丸、纽扣、细小五金）',
+        heaven: '细微痛点、挑错纠偏、颗粒状精致细节、突破旧框的阵痛',
+        earth: '过去踩过的坑、一颗颗积累的小问题与自我修正',
         hidden: '暗处对自身要求苛刻，总在挑刺纠错或酝酿变革',
-        wang: '阴金：错误瑕疵、错位罪人；技术人员/珠宝商；金银珠宝、保险柜、五金配件、残缺物',
-        weng: '阴金：首饰精巧之物、错误变革、手铐、针具、牙齿、敏感挑剔',
-        obj: '金银首饰、精巧五金、保险柜、针具、细小残缺破损物',
-        health: '肺、呼吸道、牙齿骨骼；咳嗽、骨裂、疤痕或旧疾'
+        wang: '阴金：错误瑕疵、错位罪人；技术人员/珠宝商；一颗一颗的颗粒状物品、金银珠宝、保险柜、五金配件、残缺物',
+        weng: '阴金：首饰珠宝、一颗颗精致小物（米粒/珠子/药丸/纽扣）、错误变革、手铐、针具、牙齿',
+        obj: '一颗一颗的颗粒状物品、金银首饰、珠串、药丸、米粒、精巧五金、保险柜、针具、残缺物',
+        health: '肺、呼吸道、牙齿骨骼；咳嗽、骨裂、皮肤颗粒/痘疹、疤痕旧疾'
       },
       '壬': {
         short: '流动变动·困境波折',
+        brief: '流动、变动、困境束缚；江河急流、自来水管、大路车船与物流',
         heaven: '流动变化、聪明灵活、奔波拓展，或方向尚未定型',
         earth: '底层一直涌动着求变、破圈、不甘被困的能量',
         hidden: '心里暗暗动了流动、换赛道、打破常规或被缠住的念头',
@@ -1854,6 +1894,7 @@
       },
       '癸': {
         short: '天罗隐秘·深层静水',
+        brief: '天罗地网、暗昧隐秘、受困被动；死水静水、鱼缸下水道、网状物',
         heaven: '隐秘信息、深层情绪、直觉网罗，易陷入被动迷局',
         earth: '底层沉淀隐私情绪、深水区洞察或未明朗的潜流',
         hidden: '暗处藏着说不出口的隐忧、隐私直觉或受困无力感',
@@ -2323,8 +2364,7 @@
       rightTab: 'detail',     // detail | months | dict
       dictSchool: 'both',     // both | wang | weng
       dictCat: 'stem',        // stem | door | star | god | sihai
-      expandedSix: {},        // cardKey -> boolean
-      autoPopup: true,        // 点击宫位立即弹出该宫全息象意弹窗
+      expandedSix: {},        // cardKey -> boolean (单宫符号按需展开)
       history: []
     };
     const STORAGE_KEY = 'yinpan_qimen_history_v1';
@@ -2456,93 +2496,84 @@
       gridEl.querySelectorAll('button[data-palace]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.selectedPalace = Number(btn.dataset.palace);
+          if (state.rightTab === 'dict') state.rightTab = 'detail';
           renderAll();
-          if (state.autoPopup) {
-            openPalaceModal(state.selectedPalace);
-          }
         });
       });
     }
 
     function renderDetail() {
       const c = state.chart, p = c.palaces[state.selectedPalace];
+      const pd = PALACE_DICT[p.id];
+      const sch = state.dictSchool;
       const ysHtml = p.ysBadges.map(b => `<span class="badge ${b.cls}">${b.full}</span>`).join('');
       const harmHtml = p.harmTags.length
         ? p.harmTags.map(t => `<span class="h-tag ${t.cls}">${t.text}</span>`).join('')
         : `<span class="h-tag h-none">${p.isCenter ? '中枢寄宫' : '无四害'}</span>`;
+
       const comboList = buildHarmAndComboInsights(c, p);
       const comboHtml = `<div class="sec-box">
-        <div class="sec-title">四害与宫位组合象意参考</div>
+        <div class="sec-title">四害与宫位组合象意参考（共 ${comboList.length} 条）</div>
         <div class="harm-list">${comboList.map(it => `<div class="harm-card ${it.cls}"><div class="hc-ttl">${it.title}</div><div>${it.text}</div></div>`).join('')}</div>
       </div>`;
-      const pd = PALACE_DICT[p.id];
+
       const palaceInfoHtml = `<div class="sec-box">
         <div class="sec-title">本宫八卦象意（${pd.gua} · ${pd.short}）</div>
         <div class="fsc-line"><span class="tk">环境/风水：</span>${pd.env}</div>
-        <div class="fsc-line"><span class="tk">人物：</span>${pd.person}</div>
+        <div class="fsc-line"><span class="tk">人物角色：</span>${pd.person}</div>
         <div class="fsc-line"><span class="tk">人体参考：</span>${pd.health}</div>
       </div>`;
 
-      let sixHtml = '';
+      // 当前宫位完整符号象意列表（默认仅显示主要象意简述，点击单个卡片原地展开详细介绍）
+      let allSymsHtml = '';
       if (!p.isCenter) {
         const gI = GOD_DICT[p.god], sI = STAR_DICT[p.star], dI = DOOR_DICT[p.door];
         const hM = p.heavenStems[0], eM = p.earthStems[0], hidM = p.hiddenStems[0];
-        const sch = state.dictSchool;
-        const pickText = (dict, fallback) => {
-          if (!dict) return fallback;
-          if (sch === 'wang') return dict.wang;
-          if (sch === 'weng') return dict.weng;
-          return fallback;
-        };
-        const cards = [
+        const items = [
           {
-            key: 'god', l: '八神·心念', t: `${p.god} · ${gI.short}`,
-            d: pickText(gI, p.hasSiHai ? gI.harm : gI.normal), c: '', dict: gI, extraLbl: '病/态', extraVal: gI.health
+            key: 'god', role: '八神 · 心念磁场', name: `${p.god}（${gI.short}）`,
+            brief: gI.brief || gI.normal, dict: gI, extraLbl: '病态参考', extraVal: gI.health, note: ''
           },
           {
-            key: 'star', l: '九星·天性', t: `${p.star}${p.hasQin ? '禽' : ''} · ${sI.short}`,
-            d: pickText(sI, p.hasSiHai ? sI.harm : sI.normal), c: '', dict: sI, extraLbl: '病/态', extraVal: sI.health
+            key: 'star', role: '九星 · 先天趋势', name: `${p.star}${p.hasQin ? '(带天禽)' : ''}（${sI.short}）`,
+            brief: sI.brief || sI.normal, dict: sI, extraLbl: '疾病参考', extraVal: sI.health, note: ''
           },
           {
-            key: 'door', l: '八门·处境', t: `${p.door}${p.isMenPo ? '(迫)' : ''} · ${dI.short}`,
-            d: p.isMenPo ? dI.po : pickText(dI, dI.normal), c: p.isMenPo ? 'color:#fb7185' : '', dict: dI, extraLbl: '职业', extraVal: dI.career
+            key: 'door', role: '八门 · 行动处境', name: `${p.door}${p.isMenPo ? ' [门迫]' : ''}（${dI.short}）`,
+            brief: p.isMenPo ? dI.po : (dI.brief || dI.normal), dict: dI, extraLbl: '常见职业', extraVal: dI.career, note: p.isMenPo ? dI.po : ''
           },
           {
-            key: 'hstem', l: '天盘·表象', t: `${p.heavenStems.map(x => x.stem).join('')} · ${STEM_DICT[hM.stem].short}`,
-            d: pickText(STEM_DICT[hM.stem], STEM_DICT[hM.stem].heaven), c: '', dict: STEM_DICT[hM.stem], extraLbl: '人体', extraVal: STEM_DICT[hM.stem].health
+            key: 'hstem', role: '天盘干 · 明面表象', name: `${p.heavenStems.map(x => x.stem).join('')}（${STEM_DICT[hM.stem].short}）`,
+            brief: STEM_DICT[hM.stem].brief || STEM_DICT[hM.stem].heaven, dict: STEM_DICT[hM.stem], extraLbl: '人体/疾病', extraVal: STEM_DICT[hM.stem].health, note: `表象：${STEM_DICT[hM.stem].heaven}`
           },
           {
-            key: 'estem', l: '地盘·底牌', t: `${p.earthStems.map(x => x.stem).join('')} · ${STEM_DICT[eM.stem].short}`,
-            d: pickText(STEM_DICT[eM.stem], STEM_DICT[eM.stem].earth), c: '', dict: STEM_DICT[eM.stem], extraLbl: '人体', extraVal: STEM_DICT[eM.stem].health
+            key: 'estem', role: '地盘干 · 根基底牌', name: `${p.earthStems.map(x => x.stem).join('')}（${STEM_DICT[eM.stem].short}）`,
+            brief: STEM_DICT[eM.stem].brief || STEM_DICT[eM.stem].earth, dict: STEM_DICT[eM.stem], extraLbl: '人体/疾病', extraVal: STEM_DICT[eM.stem].health, note: `根基：${STEM_DICT[eM.stem].earth}`
           },
           {
-            key: 'hidden', l: '隐干·暗意', t: `${p.hiddenStems.join('')} · ${hidM ? STEM_DICT[hidM].short : '无'}`,
-            d: hidM ? pickText(STEM_DICT[hidM], STEM_DICT[hidM].hidden) : '无', c: '', dict: hidM ? STEM_DICT[hidM] : null, extraLbl: '人体', extraVal: hidM ? STEM_DICT[hidM].health : ''
+            key: 'hidden', role: '隐干 · 暗处潜台词', name: `${p.hiddenStems.join('') || '无'}（${hidM ? STEM_DICT[hidM].short : '无'}）`,
+            brief: hidM ? (STEM_DICT[hidM].brief || STEM_DICT[hidM].hidden) : '无隐干', dict: hidM ? STEM_DICT[hidM] : null, extraLbl: '人体/疾病', extraVal: hidM ? STEM_DICT[hidM].health : '', note: hidM ? `潜台词：${STEM_DICT[hidM].hidden}` : ''
           }
         ];
-        const schTag = sch === 'wang' ? '王' : (sch === 'weng' ? '翁' : '合');
-        sixHtml = `<div class="sec-box">
+        const allExpanded = items.filter(it => it.dict).every(it => state.expandedSix[it.key]);
+        allSymsHtml = `<div class="sec-box">
           <div class="school-bar">
-            <span class="sec-title">六符号象意（点卡展开双派）</span>
-            <div class="school-pills">
-              <button type="button" class="sch-btn${sch === 'both' ? ' active' : ''}" data-school="both">融合</button>
-              <button type="button" class="sch-btn${sch === 'wang' ? ' active' : ''}" data-school="wang">王凤麟</button>
-              <button type="button" class="sch-btn${sch === 'weng' ? ' active' : ''}" data-school="weng">翁子奇</button>
-            </div>
+            <span class="sec-title">当前宫位全部象意（点单项展开）</span>
+            <button type="button" id="btn-toggle-all-syms" class="btn-ghost-xs">${allExpanded ? '全部收起' : '全部展开'}</button>
           </div>
-          <div class="six-grid">${cards.map(k => {
-            const exp = !!state.expandedSix[k.key];
-            const extraHtml = (exp && k.dict) ? `<div class="six-extra">
-              <div><span class="tag-w">【王凤麟】</span>${k.dict.wang}</div>
-              <div><span class="tag-z">【翁子奇】</span>${k.dict.weng}</div>
-              <div><b>物象/环境：</b>${k.dict.obj}</div>
-              <div><b>${k.extraLbl}：</b>${k.extraVal}</div>
-            </div>` : '';
-            return `<div class="six-item${exp ? ' expanded' : ''}" data-sixkey="${k.key}">
-              <div class="six-head-row"><span class="six-lbl">${k.l}</span><span class="six-badge">${exp ? '收起' : schTag}</span></div>
-              <div class="six-ttl" style="${k.c}">${k.t}</div>
-              <div class="six-desc">${k.d}</div>
-              ${extraHtml}
+          <div class="full-sym-list">${items.map(it => {
+            if (!it.dict) return '';
+            const exp = !!state.expandedSix[it.key];
+            const wLine = (sch === 'both' || sch === 'wang') ? `<div class="fsc-line"><span class="tw">【王凤麟】</span>${it.dict.wang}</div>` : '';
+            const zLine = (sch === 'both' || sch === 'weng') ? `<div class="fsc-line"><span class="tz">【翁子奇】</span>${it.dict.weng}</div>` : '';
+            const nLine = it.note ? `<div class="fsc-line" style="color:#fcd34d;">${it.note}</div>` : '';
+            return `<div class="full-sym-card${exp ? ' expanded' : ''}" data-sixkey="${it.key}">
+              <div class="fsc-head">
+                <span class="fsc-name">${it.name}</span>
+                <span class="fsc-right"><span class="fsc-role">${it.role}</span><span class="fsc-arrow">${exp ? '▾' : '▸'}</span></span>
+              </div>
+              <div class="fsc-brief">${it.brief}</div>
+              ${exp ? `<div class="fsc-detail">${nLine}${wLine}${zLine}<div class="fsc-line"><span class="tk">物象/环境：</span>${it.dict.obj}</div><div class="fsc-line"><span class="tk">${it.extraLbl}：</span>${it.extraVal}</div></div>` : ''}
             </div>`;
           }).join('')}</div>
         </div>`;
@@ -2567,30 +2598,38 @@
 
       const el = document.getElementById('panel-detail');
       el.innerHTML = `
-        <div class="d-head"><h2 class="d-palace-title">${p.fullName} · ${p.dir} · ${p.element}</h2><div class="tag-row">${ysHtml}</div></div>
-        <div class="tag-row">${harmHtml}</div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-          <button type="button" id="btn-open-palace-modal" class="btn btn-blue btn-sm" style="flex:1;">展开本宫全部象意弹窗</button>
+        <div class="d-head">
+          <h2 class="d-palace-title">${p.fullName} · ${p.dir} · ${p.element} <span class="badge b-sub" style="vertical-align:middle;margin-left:3px;">${pd.gua}</span></h2>
+        </div>
+        <div class="psh-sub">
+          <div class="tag-row">${ysHtml}${harmHtml}</div>
+          <div class="school-pills">
+            <button type="button" class="sch-btn${sch === 'both' ? ' active' : ''}" data-school="both">融合</button>
+            <button type="button" class="sch-btn${sch === 'wang' ? ' active' : ''}" data-school="wang">王凤麟</button>
+            <button type="button" class="sch-btn${sch === 'weng' ? ' active' : ''}" data-school="weng">翁子奇</button>
+          </div>
         </div>
         ${comboHtml}
-        <div class="sec-box"><div class="sec-title">本宫综合直读</div><p class="reading-text">${generatePalaceReading(c, p)}</p></div>
+        <div class="sec-box"><div class="sec-title">当下综合直读</div><p class="reading-text">${generatePalaceReading(c, p)}</p></div>
         ${palaceInfoHtml}
-        <button type="button" data-jump="${pastObj.id}" class="jump-card jump-past">
-          <div class="jump-top c-sky"><span>← 翻宫查过去 · ${pastObj.fullName}</span><span style="color:#d4d4d8;font-weight:400">${p.pastLinkText}</span></div>
-          <div class="jump-sub">${!p.isCenter && p.pastPalace === p.id ? '伏吟同宫：前因在本宫原地酝酿' : `暗处起源：${pastObj.god} + ${pastObj.star} + ${pastObj.door}`}</div>
-        </button>
-        <button type="button" data-jump="${futObj.id}" class="jump-card jump-fut">
-          <div class="jump-top c-amber"><span>翻宫查未来 · ${futObj.fullName} →</span><span style="color:#d4d4d8;font-weight:400">${p.futureLinkText}</span></div>
-          <div class="jump-sub">${!p.isCenter && p.futurePalace === p.id ? '伏吟同宫：短期仍在本宫发酵' : `明面显化：${futObj.god} + ${futObj.star} + ${futObj.door}`}</div>
-        </button>
-        ${voidHtml}
+        ${allSymsHtml}
+        <div class="sec-box">
+          <div class="sec-title">翻宫跳转</div>
+          <button type="button" data-jump="${pastObj.id}" class="jump-card jump-past">
+            <div class="jump-top c-sky"><span>← 翻宫查过去 · ${pastObj.fullName}</span><span style="color:#d4d4d8;font-weight:400">${p.pastLinkText}</span></div>
+            <div class="jump-sub">${!p.isCenter && p.pastPalace === p.id ? '伏吟同宫：前因在本宫原地酝酿' : `暗处起源：${pastObj.god} + ${pastObj.star} + ${pastObj.door}`}</div>
+          </button>
+          <button type="button" data-jump="${futObj.id}" class="jump-card jump-fut">
+            <div class="jump-top c-amber"><span>翻宫查未来 · ${futObj.fullName} →</span><span style="color:#d4d4d8;font-weight:400">${p.futureLinkText}</span></div>
+            <div class="jump-sub">${!p.isCenter && p.futurePalace === p.id ? '伏吟同宫：短期仍在本宫发酵' : `明面显化：${futObj.god} + ${futObj.star} + ${futObj.door}`}</div>
+          </button>
+          ${voidHtml}
+        </div>
         <div class="sec-box"><div class="sec-title">与核心用神生克（本宫属${p.element}）</div>${
           relRows.map(x => `<div class="rel-row"><span>${x.k}</span><span>${x.same ? '<span class="rel-same">同宫合一</span>' : `<span class="${x.r.cls}">${x.r.type}</span> · ${x.r.desc}`}</span></div>`).join('')
         }</div>
-        ${sixHtml}
       `;
-      const openBtn = document.getElementById('btn-open-palace-modal');
-      if (openBtn) openBtn.addEventListener('click', () => openPalaceModal(state.selectedPalace));
+
       el.querySelectorAll('.jump-card').forEach(btn => {
         btn.addEventListener('click', () => {
           state.selectedPalace = Number(btn.dataset.jump);
@@ -2603,118 +2642,22 @@
           renderDetail();
         });
       });
-      el.querySelectorAll('.six-item[data-sixkey]').forEach(card => {
+      el.querySelectorAll('.full-sym-card[data-sixkey]').forEach(card => {
         card.addEventListener('click', () => {
           const k = card.dataset.sixkey;
           state.expandedSix[k] = !state.expandedSix[k];
           renderDetail();
         });
       });
-    }
-
-    // 渲染并打开「本宫全息象意」即时弹窗（一次展开当前宫位所有象意 + 四害 + 组合参考 + 翻宫直跳）
-    function renderPalaceModal() {
-      const c = state.chart, p = c.palaces[state.selectedPalace];
-      const pd = PALACE_DICT[p.id];
-      const sch = state.dictSchool;
-
-      document.getElementById('mp-title').innerHTML = `${p.fullName} · ${p.dir} · ${p.element} <span class="badge b-sub">${pd.gua}</span>`;
-      const ysHtml = p.ysBadges.map(b => `<span class="badge ${b.cls}">${b.full}</span>`).join('');
-      const harmTagsHtml = p.harmTags.length
-        ? p.harmTags.map(t => `<span class="h-tag ${t.cls}">${t.text}</span>`).join('')
-        : `<span class="h-tag h-none">${p.isCenter ? '中枢寄宫' : '无四害'}</span>`;
-      document.getElementById('mp-badges').innerHTML = ysHtml + harmTagsHtml;
-
-      document.querySelectorAll('#mp-school-pills .sch-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.school === sch);
-      });
-
-      const comboList = buildHarmAndComboInsights(c, p);
-      const harmsSection = `<div class="sec-box">
-        <div class="sec-title">四害与宫位组合象意参考（共 ${comboList.length} 条）</div>
-        <div class="harm-list">${comboList.map(it => `<div class="harm-card ${it.cls}"><div class="hc-ttl">${it.title}</div><div>${it.text}</div></div>`).join('')}</div>
-      </div>`;
-
-      const palaceSection = `<div class="sec-box">
-        <div class="sec-title">本宫八卦象意（${pd.gua} · ${pd.short}）</div>
-        <div class="fsc-line"><span class="tk">环境/风水：</span>${pd.env}</div>
-        <div class="fsc-line"><span class="tk">人物角色：</span>${pd.person}</div>
-        <div class="fsc-line"><span class="tk">人体参考：</span>${pd.health}</div>
-      </div>`;
-
-      const readingSection = `<div class="sec-box">
-        <div class="sec-title">当下综合直读</div>
-        <p class="reading-text">${generatePalaceReading(c, p)}</p>
-      </div>`;
-
-      let allSymsSection = '';
-      if (!p.isCenter) {
-        const gI = GOD_DICT[p.god], sI = STAR_DICT[p.star], dI = DOOR_DICT[p.door];
-        const hM = p.heavenStems[0], eM = p.earthStems[0], hidM = p.hiddenStems[0];
-        const items = [
-          { role: '八神 · 心念磁场', name: `${p.god}（${gI.short}）`, dict: gI, extraLbl: '病态参考', extraVal: gI.health },
-          { role: '九星 · 先天趋势', name: `${p.star}${p.hasQin ? '(带天禽)' : ''}（${sI.short}）`, dict: sI, extraLbl: '疾病参考', extraVal: sI.health },
-          { role: '八门 · 行动处境', name: `${p.door}${p.isMenPo ? ' [门迫]' : ''}（${dI.short}）`, dict: dI, extraLbl: '常见职业', extraVal: dI.career, note: p.isMenPo ? dI.po : '' },
-          { role: '天盘干 · 明面表象', name: `${p.heavenStems.map(x => x.stem).join('')}（${STEM_DICT[hM.stem].short}）`, dict: STEM_DICT[hM.stem], extraLbl: '人体/疾病', extraVal: STEM_DICT[hM.stem].health, note: `表象：${STEM_DICT[hM.stem].heaven}` },
-          { role: '地盘干 · 根基底牌', name: `${p.earthStems.map(x => x.stem).join('')}（${STEM_DICT[eM.stem].short}）`, dict: STEM_DICT[eM.stem], extraLbl: '人体/疾病', extraVal: STEM_DICT[eM.stem].health, note: `根基：${STEM_DICT[eM.stem].earth}` },
-          { role: '隐干 · 暗处潜台词', name: `${p.hiddenStems.join('') || '无'}（${hidM ? STEM_DICT[hidM].short : '无'}）`, dict: hidM ? STEM_DICT[hidM] : null, extraLbl: '人体/疾病', extraVal: hidM ? STEM_DICT[hidM].health : '', note: hidM ? `潜台词：${STEM_DICT[hidM].hidden}` : '' }
-        ];
-        allSymsSection = `<div class="sec-box">
-          <div class="sec-title">当前宫位全部符号象意（已全展开）</div>
-          <div class="full-sym-list">${items.map(it => {
-            if (!it.dict) return '';
-            const wLine = (sch === 'both' || sch === 'wang') ? `<div class="fsc-line"><span class="tw">【王凤麟】</span>${it.dict.wang}</div>` : '';
-            const zLine = (sch === 'both' || sch === 'weng') ? `<div class="fsc-line"><span class="tz">【翁子奇】</span>${it.dict.weng}</div>` : '';
-            const nLine = it.note ? `<div class="fsc-line" style="color:#fcd34d;">${it.note}</div>` : '';
-            return `<div class="full-sym-card">
-              <div class="fsc-head"><span class="fsc-name">${it.name}</span><span class="fsc-role">${it.role}</span></div>
-              ${nLine}${wLine}${zLine}
-              <div class="fsc-line"><span class="tk">物象/环境：</span>${it.dict.obj}</div>
-              <div class="fsc-line"><span class="tk">${it.extraLbl}：</span>${it.extraVal}</div>
-            </div>`;
-          }).join('')}</div>
-        </div>`;
-      }
-
-      const pastObj = c.palaces[p.pastPalace], futObj = c.palaces[p.futurePalace];
-      let voidJump = '';
-      if (p.isVoid) {
-        const nP = c.palaces[p.nearVoidPalace], fP = c.palaces[p.farVoidPalace];
-        voidJump = `<button type="button" data-mjump="${nP.id}" class="jump-card jump-near"><div class="jump-top c-emerald"><span>近空转宫(面测) → ${nP.fullName}</span><span>↗</span></div><div class="jump-sub">深层实情：${nP.god} + ${nP.star} + ${nP.door}</div></button>`
-          + `<button type="button" data-mjump="${fP.id}" class="jump-card jump-far"><div class="jump-top c-violet"><span>远空转宫(网测) → ${fP.fullName}</span><span>↗</span></div><div class="jump-sub">漂移去向：${fP.god} + ${fP.star} + ${fP.door}</div></button>`;
-      }
-      const jumpSection = `<div class="sec-box">
-        <div class="sec-title">原地翻宫跳转（直接查看下一宫全息象意）</div>
-        <button type="button" data-mjump="${pastObj.id}" class="jump-card jump-past">
-          <div class="jump-top c-sky"><span>← 翻宫查过去 · ${pastObj.fullName}</span><span style="color:#d4d4d8;font-weight:400">${p.pastLinkText}</span></div>
-          <div class="jump-sub">${!p.isCenter && p.pastPalace === p.id ? '伏吟同宫：前因在本宫酝酿' : `${pastObj.god} + ${pastObj.star} + ${pastObj.door}`}</div>
-        </button>
-        <button type="button" data-mjump="${futObj.id}" class="jump-card jump-fut">
-          <div class="jump-top c-amber"><span>翻宫查未来 · ${futObj.fullName} →</span><span style="color:#d4d4d8;font-weight:400">${p.futureLinkText}</span></div>
-          <div class="jump-sub">${!p.isCenter && p.futurePalace === p.id ? '伏吟同宫：短期仍在本宫发酵' : `${futObj.god} + ${futObj.star} + ${futObj.door}`}</div>
-        </button>
-        ${voidJump}
-      </div>`;
-
-      const mpBody = document.getElementById('mp-body');
-      mpBody.innerHTML = harmsSection + readingSection + palaceSection + allSymsSection + jumpSection;
-      mpBody.querySelectorAll('[data-mjump]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.selectedPalace = Number(btn.dataset.mjump);
-          renderAll();
-          renderPalaceModal();
-          const sheet = document.querySelector('#modal-palace .palace-sheet');
-          if (sheet) sheet.scrollTop = 0;
+      const togAllBtn = document.getElementById('btn-toggle-all-syms');
+      if (togAllBtn) {
+        togAllBtn.addEventListener('click', () => {
+          const keys = ['god', 'star', 'door', 'hstem', 'estem', 'hidden'];
+          const anyClosed = keys.some(k => !state.expandedSix[k]);
+          keys.forEach(k => { state.expandedSix[k] = anyClosed; });
+          renderDetail();
         });
-      });
-    }
-
-    function openPalaceModal(pid) {
-      state.selectedPalace = pid;
-      renderPalaceModal();
-      openModal('modal-palace');
-      const sheet = document.querySelector('#modal-palace .palace-sheet');
-      if (sheet) sheet.scrollTop = 0;
+      }
     }
 
     function renderDict() {
@@ -3037,19 +2980,6 @@
       document.getElementById('tab-detail').addEventListener('click', () => { state.rightTab = 'detail'; renderControls(); });
       document.getElementById('tab-months').addEventListener('click', () => { state.rightTab = 'months'; renderControls(); });
       document.getElementById('tab-dict').addEventListener('click', () => { state.rightTab = 'dict'; renderControls(); renderDict(); });
-
-      // 本宫全息象意弹窗：流派切换与自动弹窗开关
-      document.querySelectorAll('#mp-school-pills .sch-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.dictSchool = btn.dataset.school;
-          renderDetail();
-          renderPalaceModal();
-        });
-      });
-      document.getElementById('chk-auto-popup').addEventListener('change', e => {
-        state.autoPopup = e.target.checked;
-        showToast(state.autoPopup ? '已开启点宫自动弹出全息象意' : '已关闭自动弹窗，可从下方按钮打开');
-      });
     });
   </script>
 </body>
