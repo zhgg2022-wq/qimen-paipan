@@ -647,7 +647,7 @@
     }
     .dict-cat-bar {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 3px;
     }
     .dict-cat-btn {
@@ -1905,17 +1905,116 @@
       }
     };
 
-    // 九宫八卦象意（王凤麟/翁子奇通用基础）
+    // 九宫八卦象意（综合王凤麟阴盘奇门 / 翁子奇《九宫奇门》）
     const PALACE_DICT = {
-      1: { gua: '坎卦', short: '流动·暗流·智慧·肾水', env: '低洼潮湿、水边、洗手间、暗处、地下管道、通道', person: '中年男子、流动奔波者、聪明谋士、暗中之人', health: '肾脏、膀胱、生殖泌尿、耳、血液与寒症' },
-      2: { gua: '坤卦', short: '包容·厚重·慢热·腹脾', env: '平原大地、卧室、厨房、储藏间、垃圾堆、阴暗角落', person: '母亲、女性长辈、踏实基层、大众群体、包容者', health: '脾胃、腹部、消化系统、妇科、肌肉皮肤' },
-      3: { gua: '震卦', short: '雷动·冲击·急躁·肝胆', env: '吵闹处、大道、车辆附近、电器音响、绿色树木、楼梯', person: '长男、性格急躁者、军人/司机、行动派、运动员', health: '肝胆、足部、神经系统、声音咽喉、惊恐外伤' },
-      4: { gua: '巽卦', short: '风入·柔顺·缠绵·技术', env: '通风口、窗帘、花草树木、电线管路、过道、书房/网络', person: '长女、温和摇摆者、设计师、技术人员、传播者', health: '股部、呼吸道、气血神经、颈椎风湿、易反复' },
-      5: { gua: '中宫', short: '中枢·核心·过渡·寄坤', env: '房屋正中央、枢纽核心区、中堂、统筹平台', person: '中间人、协调者、核心掌控者、忠厚之人', health: '脾胃中焦，能量随坤2与天芮星落宫同参' },
-      6: { gua: '乾卦', short: '权威·刚健·顶层·头骨', env: '高大建筑、厅堂、领导办公室、贵重金属处、西北大空间', person: '父亲、大领导、权威长辈、高管决策者、公检法', health: '头部、骨骼、肺大肠、心脑血管、高压硬伤' },
-      7: { gua: '兑卦', short: '口舌·缺损·悦动·金口', env: '门口窗口、缺口、金属物、音响娱乐处、餐饮、水池边', person: '少女、能说会道者、律师主播、销售谈判、挑剔者', health: '口腔、牙齿、咽喉、肺、呼吸道、外伤裂口' },
-      8: { gua: '艮卦', short: '止步·阻碍·厚实·手背', env: '台阶山坡、墙壁拐角、门厅、仓库、石头砖瓦、神龛', person: '少男、固执保守者、修行/玄学人、基层实干者', health: '手、背部、脾胃、关节、肿瘤结节、停滞不通' },
-      9: { gua: '离卦', short: '光明·虚华·显像·眼心', env: '明亮处、厨房炉火、灯具电视、电脑屏幕、广告牌、窗户', person: '中女、爱美重面子者、文人传媒、演艺网络从业者', health: '眼睛、心脏、小肠、血液、发烧炎症、急躁上火' }
+      1: {
+        gua: '坎卦', short: '流动·智慧·冷暗·肾水',
+        brief: '中男、弯曲的、水/液体、冷暗、流动性、智慧、险陷',
+        shape: '弯曲、波浪形、低洼凹陷、流动不规则、带孔洞之物',
+        material: '水、液体、酒水饮料、冰、黑色物品、轮子轴承、镜片',
+        person: '中男（次子）、聪明谋士、奔波流动者、暗中行事之人',
+        nature: '聪明深沉、灵活多变、表面随和内里有主意；遇四害易阴暗纠结、陷入困局',
+        env: '低洼潮湿、水边沟渠、洗手间、暗处、地下管道、通道车流',
+        health: '肾脏、膀胱、生殖泌尿系统、耳、血液循环与寒症',
+        wang: '阴暗流动、险陷智慧；代表液体、黑物、洗手间、下水、中男；病主肾与泌尿血液',
+        weng: '中男、波浪弯曲、水池车辆、酒水饮品、灵动聪明或暗中潜流'
+      },
+      2: {
+        gua: '坤卦', short: '包容·方的·厚重·腹脾',
+        brief: '母亲、方的/柔顺、土产布匹、低矮宽阔、包容厚重、慢热',
+        shape: '方形、扁平、厚重宽大、柔软下沉、成堆分散之形',
+        material: '泥土、布匹衣物、瓷器陶器、五谷杂粮、纸箱地毯、老旧杂物',
+        person: '母亲、妻子/女性长辈、踏实基层、大众群体、温和包容之人',
+        nature: '温顺包容、踏实耐心、任劳任怨；遇四害易固执死板、拖拉停滞、暗藏怨气',
+        env: '平原大地、田野、卧室、厨房、储藏间、垃圾堆、西南阴暗角落',
+        health: '脾胃、腹部、消化系统、妇科、肌肉与皮肤问题',
+        wang: '母亲、包容低洼、方形土物、布匹瓷器、阴暗角落/储藏室/垃圾堆',
+        weng: '母系大地、稳重承载、平民大众、农产杂粮、缓慢积累与土地房产'
+      },
+      3: {
+        gua: '震卦', short: '雷动·响声·树木·肝胆',
+        brief: '长男、响动/速度、木头树木、车辆音响、雷电急躁、行动派',
+        shape: '直立向上、有棱角、动态震动、细长挺拔、带响声之形',
+        material: '木头家具、花草大树、车辆机械、音响喇叭、电话钟表、绿色物品',
+        person: '长男、性格急躁者、军人/司机、行动派、运动员、老板接班人',
+        nature: '雷厉风行、爽快直率、敢冲敢闯；遇四害易冲动鲁莽、暴躁易怒、受伤惊恐',
+        env: '吵闹处、大马路、车辆附近、电器音响、绿色树木、楼梯电梯口',
+        health: '肝胆、足部、神经系统、声音咽喉、惊恐外伤',
+        wang: '长男、震动响声、车辆道路、木材树木、急躁冲突、突发动态',
+        weng: '长子雷电、爆发速度、交通电器、运动竞技、积极出击与行动执行'
+      },
+      4: {
+        gua: '巽卦', short: '细长·风气·缠绵·技术',
+        brief: '长女、细长的、绳索电线、风气通风、花草管道、柔顺渗透',
+        shape: '细长条、弯曲缠绕、轻盈飘动、镂空通风、网状发散之形',
+        material: '绳索丝线、电线水管、花草藤蔓、木材竹器、风扇空调、纸张布条、头发',
+        person: '长女、温和摇摆者、设计师、技术人员、销售/传播/文化从业者',
+        nature: '细腻灵活、善交际、入微渗透；遇四害易犹豫不决、反复纠结、情绪摇摆',
+        env: '通风口、窗户窗帘、花草树木、电线管路、过道走廊、书房/网络空间',
+        health: '股部大腿、呼吸道、气血神经、颈椎风湿、病情易反复缠绵',
+        wang: '长女、细长弯曲之物、风气绳索、管道电路、摇摆犹豫、技术传播',
+        weng: '风木入孔、营销宣传、设计策划、轻柔渗透、进退犹豫或纠缠'
+      },
+      5: {
+        gua: '中宫', short: '中枢·核心·过渡·寄坤',
+        brief: '中枢核心、厚重包容、协调枢纽、过渡中间（无独立八卦，寄坤2）',
+        shape: '居中四方、稳固核心、对称汇聚之形',
+        material: '土石基座、中堂家具、综合平台、衔接枢纽物',
+        person: '中间人、协调者、核心掌控者、忠厚老实之人',
+        nature: '四平八稳、承上启下；奇门中无独立八门八神，随寄宫坤2与天禽落宫同参',
+        env: '房屋正中央、枢纽核心区、中堂客厅、统筹平台',
+        health: '脾胃中焦枢纽，能量随坤2与天芮星落宫同参',
+        wang: '中央核心厚重之性，固定地盘寄坤2，天禽随天芮飞落',
+        weng: '中宫总枢纽，代表核心基盘与协调过渡力量，随天芮星同参'
+      },
+      6: {
+        gua: '乾卦', short: '父亲·圆的·金属·权威',
+        brief: '父亲、领导/老翁、圆的、金属、高大权威、坚硬贵重、圆满',
+        shape: '圆形、球形、高大隆起、饱满坚硬、对称庄重、顶层之形',
+        material: '金属、金银首饰、玉石珠宝、高档硬物、钟表、汽车、帽子、硬币、精密仪器',
+        person: '父亲、大领导、权威长辈、老翁、一把手、高管决策者、公检法',
+        nature: '刚健正直、果断有魄力、格局高远、重体面；遇四害易专断孤傲、高压硬碰',
+        env: '高大建筑、厅堂大厅、领导办公室、贵重金属处、首都/大城市、西北大空间',
+        health: '头部、骨骼、肺与大肠、心脑血管、血压高压、筋骨硬伤',
+        wang: '父亲/领导、圆的、金属、高档贵重、大单位、骨头头部；权威与核心靠山',
+        weng: '父辈一把手、圆形金属硬物、名贵高档、规则顶层、高大空间与决策'
+      },
+      7: {
+        gua: '兑卦', short: '少女·缺口·金属·口舌',
+        brief: '少女、有缺口的/开口、金属器皿、口舌演讲、悦动娱乐、锋利',
+        shape: '有缺口、开口凹口、破损裂口、带孔带嘴、成双成对之形',
+        material: '金属小件、杯碗器皿、音响麦克风、乐器、剪刀钥匙、牙具、饮品小吃',
+        person: '少女、幼女、能说会道者、律师主播、销售谈判、挑剔毒舌之人',
+        nature: '外向爱说、机灵喜悦、重沟通感受；遇四害易口舌争吵、官非是非、破损泄气',
+        env: '门口窗口、缺口缝隙、金属物旁、音响娱乐处、餐饮茶饮、水池沼泽边',
+        health: '口腔、牙齿、咽喉、肺、呼吸道、外伤裂口、刀伤',
+        wang: '少女、缺口破损、金属口器、说话演唱、吃喝娱乐、官司口舌',
+        weng: '沟通表达、讲课直播、谈判咨询、金属小器、开口带缺口或小瑕疵'
+      },
+      8: {
+        gua: '艮卦', short: '少男·止步·石土·高凸',
+        brief: '少男、停止/阻碍、高凸方形、石头砖瓦、门厅台阶、仓库稳固',
+        shape: '高凸隆起、方形硬块、厚实阻挡、拐角折角、堆叠山坡之形',
+        material: '石头砖瓦、山土瓷器、墙壁柜子、门板桌子、鞋包、床铺、结节硬物',
+        person: '少男、幼子、固执保守者、修行/玄学人、基层实干者、守门/安保',
+        nature: '踏实稳重、有边界感、重积累；遇四害易卡顿停滞、固执钻牛角尖、阻隔难通',
+        env: '台阶山坡、墙壁拐角、门厅玄关、仓库库房、石头砖瓦、寺庙神龛',
+        health: '手、背部、脾胃、关节、肿瘤结节、增生肿块、停滞不通',
+        wang: '少男、止步阻隔、石头山坡、墙角门厅、仓库、修行宗教、结节硬块',
+        weng: '止步沉淀、门框拐角、不动产土石、厚实守成、卡顿阶段与玄学悟道'
+      },
+      9: {
+        gua: '离卦', short: '中女·中空·火电·光明',
+        brief: '中女、中空/发亮、火电屏幕、红色热情、美丽文书、广告名气',
+        shape: '外实中空、三角形/尖锐、明亮发光、扁平显像、成排多彩之形',
+        material: '火光灯具、手机电脑屏幕、电视电器、炉灶蜡烛、证件书信、字画照片、红色物',
+        person: '中女、爱美重面子者、文人传媒、演艺网红、设计/电子从业者',
+        nature: '聪明热情、爱展现重颜值、急躁敏锐；遇四害易虚荣浮躁、上火发炎、眼心受损',
+        env: '明亮阳光处、厨房炉火、灯具电视、电脑屏幕、广告牌、窗户南面',
+        health: '眼睛、心脏、小肠、血液、发烧炎症、急躁上火、烧烫伤',
+        wang: '中女、中空光明、火电灯灶、红色美丽、文书合同、名气虚像、眼心炎症',
+        weng: '视觉屏幕、网络流量、广告设计、热情外放、短暂华丽或心眼上火'
+      }
     };
 
     // 四害细则词典（六仪击刑 + 四墓入墓 + 八门门迫 + 九宫空亡 + 马星）
@@ -2517,11 +2616,27 @@
         <div class="harm-list">${comboList.map(it => `<div class="harm-card ${it.cls}"><div class="hc-ttl">${it.title}</div><div>${it.text}</div></div>`).join('')}</div>
       </div>`;
 
+      const bgExp = !!state.expandedSix.bagua;
+      const bgW = (sch === 'both' || sch === 'wang') ? `<div class="fsc-line"><span class="tw">【王凤麟】</span>${pd.wang}</div>` : '';
+      const bgZ = (sch === 'both' || sch === 'weng') ? `<div class="fsc-line"><span class="tz">【翁子奇】</span>${pd.weng}</div>` : '';
       const palaceInfoHtml = `<div class="sec-box">
-        <div class="sec-title">本宫八卦象意（${pd.gua} · ${pd.short}）</div>
-        <div class="fsc-line"><span class="tk">环境/风水：</span>${pd.env}</div>
-        <div class="fsc-line"><span class="tk">人物角色：</span>${pd.person}</div>
-        <div class="fsc-line"><span class="tk">人体参考：</span>${pd.health}</div>
+        <div class="sec-title">本宫八卦象意（点击展开详情）</div>
+        <div class="full-sym-card${bgExp ? ' expanded' : ''}" data-sixkey="bagua">
+          <div class="fsc-head">
+            <span class="fsc-name">${pd.gua} · ${p.fullName}（${pd.short}）</span>
+            <span class="fsc-right"><span class="fsc-role">八卦·${p.element}</span><span class="fsc-arrow">${bgExp ? '▾' : '▸'}</span></span>
+          </div>
+          <div class="fsc-brief">${pd.brief}</div>
+          ${bgExp ? `<div class="fsc-detail">
+            <div class="fsc-line"><span class="tk">形状/特征：</span>${pd.shape}</div>
+            <div class="fsc-line"><span class="tk">材质/物象：</span>${pd.material}</div>
+            <div class="fsc-line"><span class="tk">人物/六亲：</span>${pd.person}</div>
+            <div class="fsc-line"><span class="tk">性情/状态：</span>${pd.nature}</div>
+            <div class="fsc-line"><span class="tk">环境/风水：</span>${pd.env}</div>
+            <div class="fsc-line"><span class="tk">人体参考：</span>${pd.health}</div>
+            ${bgW}${bgZ}
+          </div>` : ''}
+        </div>
       </div>`;
 
       // 当前宫位完整符号象意列表（默认仅显示主要象意简述，点击单个卡片原地展开详细介绍）
@@ -2555,7 +2670,7 @@
             brief: hidM ? (STEM_DICT[hidM].brief || STEM_DICT[hidM].hidden) : '无隐干', dict: hidM ? STEM_DICT[hidM] : null, extraLbl: '人体/疾病', extraVal: hidM ? STEM_DICT[hidM].health : '', note: hidM ? `潜台词：${STEM_DICT[hidM].hidden}` : ''
           }
         ];
-        const allExpanded = items.filter(it => it.dict).every(it => state.expandedSix[it.key]);
+        const allExpanded = !!state.expandedSix.bagua && items.filter(it => it.dict).every(it => state.expandedSix[it.key]);
         allSymsHtml = `<div class="sec-box">
           <div class="school-bar">
             <span class="sec-title">当前宫位全部象意（点单项展开）</span>
@@ -2652,7 +2767,7 @@
       const togAllBtn = document.getElementById('btn-toggle-all-syms');
       if (togAllBtn) {
         togAllBtn.addEventListener('click', () => {
-          const keys = ['god', 'star', 'door', 'hstem', 'estem', 'hidden'];
+          const keys = ['bagua', 'god', 'star', 'door', 'hstem', 'estem', 'hidden'];
           const anyClosed = keys.some(k => !state.expandedSix[k]);
           keys.forEach(k => { state.expandedSix[k] = anyClosed; });
           renderDetail();
@@ -2664,14 +2779,34 @@
       const cat = state.dictCat;
       const el = document.getElementById('panel-dict');
       const catBar = `<div class="dict-cat-bar">
-          <button type="button" class="dict-cat-btn${cat === 'stem' ? ' active' : ''}" data-dcat="stem">十天干</button>
+          <button type="button" class="dict-cat-btn${cat === 'stem' ? ' active' : ''}" data-dcat="stem">天干</button>
           <button type="button" class="dict-cat-btn${cat === 'door' ? ' active' : ''}" data-dcat="door">八门</button>
           <button type="button" class="dict-cat-btn${cat === 'star' ? ' active' : ''}" data-dcat="star">九星</button>
           <button type="button" class="dict-cat-btn${cat === 'god' ? ' active' : ''}" data-dcat="god">八神</button>
+          <button type="button" class="dict-cat-btn${cat === 'bagua' ? ' active' : ''}" data-dcat="bagua">八卦</button>
           <button type="button" class="dict-cat-btn${cat === 'sihai' ? ' active' : ''}" data-dcat="sihai">四害</button>
         </div>`;
 
-      if (cat === 'sihai') {
+      if (cat === 'bagua') {
+        const order = [6, 2, 3, 4, 1, 9, 8, 7, 5];
+        el.innerHTML = catBar
+          + `<div class="dict-tip">八卦九宫类象：涵括<b>形状特征</b>（如乾圆/坤方/兑缺/离中空）、<b>材质物象</b>、<b>人物六亲</b>、<b>环境风水</b>与王/翁阴盘直读要点。</div>`
+          + `<div class="dict-list">${order.map(pid => {
+            const d = PALACE_DICT[pid];
+            const m = PALACE_META[pid];
+            return `<div class="dict-card">
+              <div class="dict-card-head"><span class="dict-sym">${d.gua}（${m.name}·${m.element}）</span><span class="dict-kw">${d.short}</span></div>
+              <div class="dict-line"><span class="dl-k">形状/特征：</span>${d.shape}</div>
+              <div class="dict-line"><span class="dl-k">材质/物象：</span>${d.material}</div>
+              <div class="dict-line"><span class="dl-k">人物/六亲：</span>${d.person}</div>
+              <div class="dict-line"><span class="dl-k">环境/风水：</span>${d.env}</div>
+              <div class="dict-line"><span class="dl-k">性情/状态：</span>${d.nature}</div>
+              <div class="dict-line"><span class="dl-k">人体参考：</span>${d.health}</div>
+              <div class="dict-line"><span class="dl-w">【王凤麟】</span>${d.wang}</div>
+              <div class="dict-line"><span class="dl-z">【翁子奇】</span>${d.weng}</div>
+            </div>`;
+          }).join('')}</div>`;
+      } else if (cat === 'sihai') {
         const jxCards = Object.values(SIHAI_DICT.jixing).map(x => `<div class="harm-card hc-jx"><div class="hc-ttl">⚡ ${x.title}</div><div>${x.desc}</div></div>`).join('');
         const rmCards = Object.values(SIHAI_DICT.rumu).map(x => `<div class="harm-card hc-rm"><div class="hc-ttl">📦 ${x.title}</div><div>${x.desc}</div></div>`).join('');
         const mpCards = Object.entries(SIHAI_DICT.menpo).map(([d, t]) => `<div class="harm-card hc-mp"><div class="hc-ttl">🚫 ${d}门迫</div><div>${t}</div></div>`).join('');
