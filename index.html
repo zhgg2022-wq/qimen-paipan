@@ -209,6 +209,126 @@
       color: var(--text-sub);
       flex-shrink: 0;
     }
+    /* 手机端快速起盘条（随机起盘 / 报数起盘） */
+    .mobile-cast-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .cast-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1px solid #2c3140;
+      background: #171a22;
+      color: #e4e4e7;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .cast-pill:active { opacity: 0.78; }
+    .cast-pill-rand { border-color: rgba(129, 140, 248, 0.35); background: rgba(79, 70, 229, 0.12); color: #c7d2fe; }
+    .cast-pill-num  { border-color: rgba(56, 189, 248, 0.35); background: rgba(14, 165, 233, 0.12); color: #bae6fd; }
+    /* 桌面端快捷起盘次行 */
+    .df-subrow {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #22252e;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .df-sub-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .df-sub-hint { font-size: 11px; color: #71717a; }
+    /* 随机/报数弹窗样式 */
+    .cast-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+      background: #111216;
+      border: 1px solid #272932;
+      margin-bottom: 10px;
+    }
+    .cast-tab-btn {
+      padding: 6px 4px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: #a1a1aa;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .cast-tab-btn.active { background: #272a36; color: #ffffff; }
+    .num-keypad {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .num-key {
+      border: 1px solid #303442;
+      background: #1d2029;
+      color: #f4f4f5;
+      border-radius: 8px;
+      padding: 7px 0;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .num-key:active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .num-key.active { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.65); color: #bae6fd; }
+    .cast-preview {
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: rgba(14, 165, 233, 0.08);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #e0f2fe;
+    }
+    .cast-preview b { color: #7dd3fc; }
+    .cast-preview.warn {
+      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.08);
+      color: #fde68a;
+    }
+    .rand-stage {
+      border: 1px solid rgba(129, 140, 248, 0.3);
+      background: rgba(79, 70, 229, 0.08);
+      border-radius: 12px;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .rand-num-circle {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #4f46e5, #2563eb);
+      border: 1px solid rgba(165, 180, 252, 0.45);
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
+    }
+    .rand-desc { font-size: 12px; color: #c7d2fe; text-align: center; line-height: 1.45; }
+    .cast-input-row { display: flex; gap: 6px; align-items: center; }
+    .cast-input-row input { flex: 1; min-width: 0; }
 
     /* 紧凑元数据条 (手机 4柱独立宽格零截断，桌面 8x1) */
     .meta-strip {
@@ -1096,6 +1216,7 @@
       .app-wrap { padding: 14px 18px 28px; gap: 12px; }
       .desktop-form-card { display: block; }
       .question-strip { display: none; }
+      .mobile-cast-row { display: none; }
       .mobile-bar { display: none; }
       .meta-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
       .meta-item { padding: 7px 9px; }
@@ -1150,6 +1271,11 @@
       <span id="question-strip-text" class="question-text">塔罗、阴盘奇门、梅花易数哪个适合我</span>
       <span class="question-tag">改时间/年命 ›</span>
     </div>
+    <!-- 手机端一键随机起盘 / 报数起盘 -->
+    <div class="mobile-cast-row">
+      <button id="m-quick-random" class="cast-pill cast-pill-rand" type="button">🎲 随机起盘</button>
+      <button id="m-quick-number" class="cast-pill cast-pill-num" type="button">🔢 报数起盘</button>
+    </div>
 
     <!-- 桌面端直接显示的参数栏 -->
     <section class="desktop-form-card">
@@ -1189,6 +1315,13 @@
           <button id="btn-preset-2" class="btn btn-sm" title="阴遁7局实盘" type="button">阴7</button>
           <button id="btn-preset-1" class="btn btn-sm" title="阴遁5局实盘" type="button">阴5</button>
         </div>
+      </div>
+      <div class="df-subrow">
+        <div class="df-sub-btns">
+          <button id="btn-random-desk" class="btn btn-sm cast-pill-rand" type="button">🎲 随机起盘</button>
+          <button id="btn-number-desk" class="btn btn-sm cast-pill-num" type="button">🔢 报数起盘</button>
+        </div>
+        <span class="df-sub-hint">阴盘常用：随机/报数起盘默认保留当下时间四柱与节气阴阳遁，仅按随机数或报数 ÷ 9 取余（余0作9）定局数</span>
       </div>
     </section>
 
@@ -1276,6 +1409,13 @@
           <input id="m-inp-question" type="text" placeholder="输入所测之事..." />
         </div>
         <div class="field">
+          <label>快捷起盘（不限时间）</label>
+          <div class="preset-row">
+            <button id="m-open-random" class="btn btn-sm cast-pill-rand" type="button">🎲 随机起盘</button>
+            <button id="m-open-number" class="btn btn-sm cast-pill-num" type="button">🔢 报数起盘</button>
+          </div>
+        </div>
+        <div class="field">
           <label>快捷载入实盘案例</label>
           <div class="preset-row">
             <button id="m-preset-2" class="btn btn-sm" type="button">阴遁7局 (14:18)</button>
@@ -1334,6 +1474,108 @@
       <div class="modal-actions">
         <button class="btn" data-close="modal-manual" type="button">取消</button>
         <button id="btn-manual-apply" class="btn btn-blue" style="flex:1;" type="button">立即生成手动盘</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 随机 / 报数起盘 Modal -->
+  <div id="modal-number" class="modal-mask hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 class="modal-title">报数 / 随机起盘</h2>
+        <button class="modal-close" data-close="modal-number" type="button">&times;</button>
+      </div>
+      <div class="cast-tabs">
+        <button type="button" class="cast-tab-btn active" id="cast-tab-num">🔢 报数起盘</button>
+        <button type="button" class="cast-tab-btn" id="cast-tab-rand">🎲 随机起盘</button>
+      </div>
+      <div id="cast-pane-num" class="form-grid">
+        <div class="field">
+          <label>问事主题（选填）</label>
+          <input id="nc-question" type="text" placeholder="输入所测之事..." />
+        </div>
+        <div class="field">
+          <label>输入报数（可填 1 个或多个数字，用空格或逗号隔开，如 38 或 3 8）</label>
+          <div class="cast-input-row">
+            <input id="nc-input" type="text" inputmode="text" placeholder="例如：7、38 或 3 8" />
+            <button id="nc-clear" class="btn btn-sm" type="button">清空</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>点选快捷报数（1 - 9）</label>
+          <div class="num-keypad" id="nc-keypad">
+            <button type="button" class="num-key" data-nk="1">1</button>
+            <button type="button" class="num-key" data-nk="2">2</button>
+            <button type="button" class="num-key" data-nk="3">3</button>
+            <button type="button" class="num-key" data-nk="4">4</button>
+            <button type="button" class="num-key" data-nk="5">5</button>
+            <button type="button" class="num-key" data-nk="6">6</button>
+            <button type="button" class="num-key" data-nk="7">7</button>
+            <button type="button" class="num-key" data-nk="8">8</button>
+            <button type="button" class="num-key" data-nk="9">9</button>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>定局算法</label>
+            <select id="nc-rule">
+              <option value="direct" selected>报数之和 ÷ 9（推荐）</option>
+              <option value="digits">各位相加 ÷ 9</option>
+              <option value="withTime">合时空数 ÷ 9</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>阴阳遁取法</label>
+            <select id="nc-dun">
+              <option value="auto" selected>随当下节气阴阳遁</option>
+              <option value="yin">强制阴遁</option>
+              <option value="yang">强制阳遁</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>基准时间（四柱与节气）</label>
+          <select id="nc-timebase">
+            <option value="now" selected>当下实时（默认·同日可多次报数）</option>
+            <option value="current">沿用当前盘时间</option>
+          </select>
+        </div>
+        <div id="nc-preview" class="cast-preview">请输入或点选数字，系统会实时计算对应局数。</div>
+        <div class="modal-actions">
+          <button class="btn" data-close="modal-number" type="button">取消</button>
+          <button id="btn-nc-apply" class="btn btn-blue" style="flex:1;" type="button">立即按报数起盘</button>
+        </div>
+      </div>
+
+      <div id="cast-pane-rand" class="form-grid hidden">
+        <div class="field">
+          <label>问事主题（选填）</label>
+          <input id="rc-question" type="text" placeholder="输入所测之事..." />
+        </div>
+        <div class="rand-stage">
+          <div id="rc-num-circle" class="rand-num-circle">?</div>
+          <div id="rc-desc" class="rand-desc">点击“摇取随机数”或直接“立即随机起盘”</div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label>随机模式</label>
+            <select id="rc-mode">
+              <option value="ju" selected>随机局数（保节气阴阳遁）</option>
+              <option value="all">全随机（局数+阴阳遁）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>基准时间（四柱）</label>
+            <select id="rc-timebase">
+              <option value="now" selected>当下实时（默认）</option>
+              <option value="current">沿用当前盘时间</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-rc-reroll" class="btn" type="button">🎲 再摇一次</button>
+          <button id="btn-rc-apply" class="btn btn-blue" style="flex:1;" type="button">立即按此数起盘</button>
+        </div>
       </div>
     </div>
   </div>
@@ -3018,10 +3260,144 @@
       renderAll();
       if (!silent) showToast(`已载入${p.isYang ? '阳遁' : '阴遁'}${p.ju}局实盘`);
     }
-    function runNow() {
+    function getNowDatetimeStr() {
       const now = new Date();
       const pad = n => String(n).padStart(2, '0');
-      const dt = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+    function secureRandomInt(min, max) {
+      const span = max - min + 1;
+      if (window.crypto && window.crypto.getRandomValues) {
+        const arr = new Uint32Array(1);
+        window.crypto.getRandomValues(arr);
+        return min + (arr[0] % span);
+      }
+      return min + Math.floor(Math.random() * span);
+    }
+    function getBaseCastParams(timebase) {
+      const dt = (timebase === 'current' && state.chart && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(state.chart.datetime))
+        ? state.chart.datetime
+        : getNowDatetimeStr();
+      return computeCalendarParams(dt);
+    }
+    function parseNumberCast(raw, rule, dunMode, timebase) {
+      const cleaned = (raw || '').trim();
+      const nums = (cleaned.match(/\d+/g) || []).map(s => Number(s)).filter(n => Number.isFinite(n));
+      if (!nums.length) return { ok: false, msg: '请输入或点选至少一个正整数（如 7、38 或 3 8）。' };
+      const base = getBaseCastParams(timebase);
+      let isYang = base.isYang;
+      if (dunMode === 'yin') isYang = false;
+      if (dunMode === 'yang') isYang = true;
+
+      let total = 0;
+      let detail = '';
+      if (rule === 'digits') {
+        const digits = cleaned.replace(/\D/g, '').split('').map(Number);
+        total = digits.reduce((a, b) => a + b, 0);
+        detail = `各位数字 ${digits.join('+')} = ${total}`;
+      } else if (rule === 'withTime') {
+        const numSum = nums.reduce((a, b) => a + b, 0);
+        const yIdx = BRANCHES.indexOf(base.pillars.yZ) + 1;
+        const hIdx = BRANCHES.indexOf(base.pillars.hZ) + 1;
+        const dtFix = new Date(Date.UTC(...base.datetime.split('T')[0].split('-').map((v, i) => i === 1 ? Number(v) - 1 : Number(v))));
+        const hh = Number((base.datetime.split('T')[1] || '12:00').split(':')[0]);
+        if (hh === 23) dtFix.setUTCDate(dtFix.getUTCDate() + 1);
+        const ln = OfflineLunar.solarToLunar(dtFix.getUTCFullYear(), dtFix.getUTCMonth() + 1, dtFix.getUTCDate());
+        total = yIdx + ln.month + ln.day + hIdx + numSum;
+        detail = `时空(${yIdx}+${ln.month}+${ln.day}+${hIdx}) + 报数(${numSum}) = ${total}`;
+      } else {
+        total = nums.reduce((a, b) => a + b, 0);
+        detail = nums.length > 1 ? `报数 ${nums.join('+')} = ${total}` : `报数 ${total}`;
+      }
+      if (total <= 0) return { ok: false, msg: '请输入大于 0 的数字（如 1~9、38 等）。' };
+      const rem = total % 9;
+      const ju = rem || 9;
+      const dunLabel = isYang ? '阳遁' : '阴遁';
+      return {
+        ok: true,
+        nums,
+        total,
+        rem,
+        ju,
+        isYang,
+        base,
+        rawText: nums.join('、'),
+        summary: `${detail} → ${total} ÷ 9 ${rem === 0 ? '整除(作9)' : '余 ' + rem} → <b>${dunLabel} ${ju} 局</b>（四柱：${base.pillars.yG}${base.pillars.yZ} ${base.pillars.mG}${base.pillars.mZ} ${base.pillars.dG}${base.pillars.dZ} ${base.pillars.hG}${base.pillars.hZ}）`
+      };
+    }
+
+    let pendingRand = { ju: 1, isYang: false, base: null };
+    function rollRandomPreview() {
+      const mode = document.getElementById('rc-mode').value;
+      const tb = document.getElementById('rc-timebase').value;
+      const base = getBaseCastParams(tb);
+      const ju = secureRandomInt(1, 9);
+      const isYang = mode === 'all' ? (secureRandomInt(0, 1) === 1) : base.isYang;
+      pendingRand = { ju, isYang, base };
+      document.getElementById('rc-num-circle').textContent = String(ju);
+      const dunTxt = isYang ? '阳遁' : '阴遁';
+      document.getElementById('rc-desc').innerHTML = `抽到随机数 <b>${ju}</b> → <b>${dunTxt} ${ju} 局</b><br>${base.jieqi} · ${base.pillars.yG}${base.pillars.yZ} ${base.pillars.mG}${base.pillars.mZ} ${base.pillars.dG}${base.pillars.dZ} ${base.pillars.hG}${base.pillars.hZ}`;
+    }
+    function applyCastChart(base, isYang, ju, labelTag, questionText) {
+      const nm = document.getElementById('select-nianming').value;
+      const q = (questionText !== undefined ? questionText : document.getElementById('input-question').value).trim() || `${labelTag}问事`;
+      syncFormFields(base.datetime, nm, q);
+      const params = {
+        datetime: base.datetime,
+        lunarText: base.lunarText,
+        jieqi: `${base.jieqi}·${labelTag}`,
+        isYang,
+        ju,
+        pillars: base.pillars
+      };
+      state.chart = buildYinPanChart(params, nm, q);
+      state.selectedPalace = state.chart.yongShenPalaces.hour.palace;
+      renderAll();
+      showToast(`${labelTag}：${isYang ? '阳遁' : '阴遁'}${ju}局`, 'success');
+    }
+    function runRandomCastNow() {
+      const base = computeCalendarParams(getNowDatetimeStr());
+      const ju = secureRandomInt(1, 9);
+      applyCastChart(base, base.isYang, ju, `随机${ju}`);
+    }
+    function updateNumberCastPreview() {
+      const raw = document.getElementById('nc-input').value;
+      const rule = document.getElementById('nc-rule').value;
+      const dunMode = document.getElementById('nc-dun').value;
+      const tb = document.getElementById('nc-timebase').value;
+      const res = parseNumberCast(raw, rule, dunMode, tb);
+      const box = document.getElementById('nc-preview');
+      if (!res.ok) {
+        box.className = 'cast-preview warn';
+        box.textContent = res.msg;
+      } else {
+        box.className = 'cast-preview';
+        box.innerHTML = res.summary;
+      }
+      document.querySelectorAll('#nc-keypad .num-key').forEach(btn => {
+        btn.classList.toggle('active', raw.trim() === btn.dataset.nk);
+      });
+      return res;
+    }
+    function switchCastTab(tab) {
+      const isNum = tab === 'num';
+      document.getElementById('cast-tab-num').classList.toggle('active', isNum);
+      document.getElementById('cast-tab-rand').classList.toggle('active', !isNum);
+      document.getElementById('cast-pane-num').classList.toggle('hidden', !isNum);
+      document.getElementById('cast-pane-rand').classList.toggle('hidden', isNum);
+      if (isNum) updateNumberCastPreview();
+      else rollRandomPreview();
+    }
+    function openCastModal(tab) {
+      const q = document.getElementById('input-question').value;
+      document.getElementById('nc-question').value = q;
+      document.getElementById('rc-question').value = q;
+      switchCastTab(tab);
+      openModal('modal-number');
+    }
+
+    function runNow() {
+      const dt = getNowDatetimeStr();
       const nm = document.getElementById('select-nianming').value;
       const q = document.getElementById('input-question').value.trim();
       syncFormFields(dt, nm, q);
@@ -3074,6 +3450,46 @@
       // 顶栏与手机底栏按钮
       document.getElementById('btn-now-top').addEventListener('click', runNow);
       document.getElementById('mb-now').addEventListener('click', runNow);
+      document.getElementById('m-quick-random').addEventListener('click', runRandomCastNow);
+      document.getElementById('btn-random-desk').addEventListener('click', runRandomCastNow);
+      document.getElementById('m-open-random').addEventListener('click', () => { closeModal('modal-input'); openCastModal('rand'); });
+      document.getElementById('m-quick-number').addEventListener('click', () => openCastModal('num'));
+      document.getElementById('btn-number-desk').addEventListener('click', () => openCastModal('num'));
+      document.getElementById('m-open-number').addEventListener('click', () => { closeModal('modal-input'); openCastModal('num'); });
+
+      // 报数 / 随机起盘弹窗交互
+      document.getElementById('cast-tab-num').addEventListener('click', () => switchCastTab('num'));
+      document.getElementById('cast-tab-rand').addEventListener('click', () => switchCastTab('rand'));
+      document.getElementById('nc-input').addEventListener('input', updateNumberCastPreview);
+      document.getElementById('nc-rule').addEventListener('change', updateNumberCastPreview);
+      document.getElementById('nc-dun').addEventListener('change', updateNumberCastPreview);
+      document.getElementById('nc-timebase').addEventListener('change', updateNumberCastPreview);
+      document.getElementById('nc-clear').addEventListener('click', () => {
+        document.getElementById('nc-input').value = '';
+        updateNumberCastPreview();
+      });
+      document.querySelectorAll('#nc-keypad .num-key').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('nc-input').value = btn.dataset.nk;
+          updateNumberCastPreview();
+        });
+      });
+      document.getElementById('btn-nc-apply').addEventListener('click', () => {
+        const res = updateNumberCastPreview();
+        if (!res.ok) { showToast(res.msg, 'error'); return; }
+        const q = document.getElementById('nc-question').value;
+        applyCastChart(res.base, res.isYang, res.ju, `报数${res.rawText}`, q);
+        closeModal('modal-number');
+      });
+      document.getElementById('rc-mode').addEventListener('change', rollRandomPreview);
+      document.getElementById('rc-timebase').addEventListener('change', rollRandomPreview);
+      document.getElementById('btn-rc-reroll').addEventListener('click', rollRandomPreview);
+      document.getElementById('btn-rc-apply').addEventListener('click', () => {
+        if (!pendingRand.base) rollRandomPreview();
+        const q = document.getElementById('rc-question').value;
+        applyCastChart(pendingRand.base, pendingRand.isYang, pendingRand.ju, `随机${pendingRand.ju}`, q);
+        closeModal('modal-number');
+      });
       document.getElementById('question-strip').addEventListener('click', () => openModal('modal-input'));
       document.getElementById('mb-input').addEventListener('click', () => openModal('modal-input'));
       document.getElementById('btn-manual-top').addEventListener('click', () => { syncManualFromCurrent(); openModal('modal-manual'); });
