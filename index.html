@@ -1665,15 +1665,15 @@
         </div>
         <div class="form-grid">
           <div class="field">
-            <label>邮箱账号</label>
-            <input id="auth-email" type="email" autocomplete="email" placeholder="请输入邮箱，例如 name@qq.com" />
+            <label>账号（数字、字母、中文或邮箱均可）</label>
+            <input id="auth-email" type="text" autocomplete="username" placeholder="例如：12345、abc、张三 或邮箱" />
           </div>
           <div class="field">
-            <label>密码（至少 6 位）</label>
+            <label>密码（任意组合，不限长度）</label>
             <input id="auth-password" type="password" autocomplete="current-password" placeholder="请输入密码" />
           </div>
           <div id="auth-msg" class="auth-msg hidden"></div>
-          <div class="auth-note">不注册登录也能完整使用本软件（记录保存在本机）。登录后可多设备云端同步排盘信息，并与紫微斗数共用同一账号。</div>
+          <div class="auth-note">不注册登录也能完整使用本软件（记录保存在本机）。登录后所有排盘与抽牌工具共用同一账号，各自记录互相独立。</div>
           <div class="modal-actions">
             <button class="btn" data-close="modal-auth" type="button">暂不登录</button>
             <button id="btn-auth-submit" class="btn btn-blue" style="flex:1;" type="button">登录并同步</button>
@@ -3259,6 +3259,29 @@
     const SESSION_KEY = 'paipan_supabase_session_v1';
 
     const PaipanCloud = (function () {
+      function toSupabaseEmail(rawAccount) {
+        const clean = String(rawAccount || '').trim();
+        if (!clean) return '';
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return clean.toLowerCase();
+        const lower = clean.toLowerCase();
+        if (/^[a-z0-9._-]+$/.test(lower)) return 'u_' + lower + '@paipan.example.com';
+        const bytes = new TextEncoder().encode(lower);
+        let hex = '';
+        for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0');
+        return 'x_' + hex + '@paipan.example.com';
+      }
+      function toSupabasePassword(rawPassword) {
+        const p = String(rawPassword == null ? '' : rawPassword);
+        return p.length >= 6 ? p : ('pp!' + p + '!2026');
+      }
+      function formatDisplayAccount(user, fallbackLabel) {
+        if (fallbackLabel) return fallbackLabel;
+        if (!user) return '';
+        if (user.user_metadata && user.user_metadata.account_label) return user.user_metadata.account_label;
+        const em = String(user.email || '');
+        const m = em.match(/^u_([a-z0-9._-]+)@paipan\.example\.com$/i);
+        return m ? m[1] : em;
+      }
       function readSession() {
         try {
           const raw = localStorage.getItem(SESSION_KEY);
@@ -3267,7 +3290,7 @@
           return (s && s.access_token && s.user && s.user.id) ? s : null;
         } catch { return null; }
       }
-      function writeSession(data) {
+      function writeSession(data, rawAccountLabel) {
         if (!data || !data.access_token) {
           localStorage.removeItem(SESSION_KEY);
           return null;
@@ -3276,7 +3299,7 @@
           access_token: data.access_token,
           refresh_token: data.refresh_token || '',
           expires_at: data.expires_at || (Math.floor(Date.now() / 1000) + (data.expires_in || 3600)),
-          user: { id: data.user.id, email: data.user.email || '' }
+          user: { id: data.user.id, email: data.user.email || '', label: formatDisplayAccount(data.user, rawAccountLabel) }
         };
         try { localStorage.setItem(SESSION_KEY, JSON.stringify(sess)); } catch {}
         return sess;
@@ -3286,11 +3309,9 @@
       }
       function translateError(msg) {
         const m = String(msg || '');
-        if (/Invalid login credentials/i.test(m)) return '邮箱或密码不正确，请核对后重试。';
-        if (/already registered|already exists/i.test(m)) return '该邮箱已注册，请直接切换到「登录」。';
-        if (/Email not confirmed/i.test(m)) return '该邮箱尚未验证，请先去邮箱点击验证链接后再登录。';
-        if (/at least\s*\d+\s*characters|password/i.test(m) && /short|least|weak/i.test(m)) return '密码长度至少需要 6 位。';
-        if (/invalid.*email|Unable to validate email/i.test(m)) return '邮箱格式不正确，请输入有效邮箱。';
+        if (/Invalid login credentials/i.test(m)) return '账号或密码不正确，请核对后重试。';
+        if (/already registered|already exists/i.test(m)) return '该账号已被注册，请直接切换到「登录」。';
+        if (/Email not confirmed/i.test(m)) return '该账号尚未完成验证，请稍后重试。';
         if (/rate limit|too many/i.test(m)) return '操作过于频繁，请稍后再试。';
         if (/Failed to fetch|NetworkError|AbortError/i.test(m)) return '网络暂时无法连接云端，可继续离线使用本机存储。';
         return m || '操作失败，请稍后重试。';
@@ -3315,7 +3336,7 @@
             return null;
           }
           const data = await res.json();
-          return writeSession(data);
+          return writeSession(data, s.user && s.user.label);
         } catch { return null; }
       }
       async function ensureSession() {
@@ -3358,20 +3379,26 @@
         getUser() { const s = readSession(); return s ? s.user : null; },
         isLoggedIn() { return !!readSession(); },
         translateError,
-        async signUp(email, password) {
+        async signUp(rawAccount, rawPassword) {
+          const email = toSupabaseEmail(rawAccount);
+          const password = toSupabasePassword(rawPassword);
+          const label = String(rawAccount || '').trim();
           const res = await fetchWithTimeout(`${SUPABASE_URL}/auth/v1/signup`, {
             method: 'POST',
             headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password })
+            body: JSON.stringify({ email, password, data: { account_label: label } })
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(translateError(data.msg || data.error_description || data.message || `注册失败 (${res.status})`));
           if (data.access_token) {
-            return { session: writeSession(data), needsConfirm: false };
+            return { session: writeSession(data, label), needsConfirm: false };
           }
           return { session: null, needsConfirm: true };
         },
-        async signIn(email, password) {
+        async signIn(rawAccount, rawPassword) {
+          const email = toSupabaseEmail(rawAccount);
+          const password = toSupabasePassword(rawPassword);
+          const label = String(rawAccount || '').trim();
           const res = await fetchWithTimeout(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
             method: 'POST',
             headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
@@ -3379,7 +3406,7 @@
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(translateError(data.msg || data.error_description || data.message || `登录失败 (${res.status})`));
-          return { session: writeSession(data) };
+          return { session: writeSession(data, label) };
         },
         async signOut() {
           const s = readSession();
@@ -3429,9 +3456,10 @@
       const topBtn = document.getElementById('btn-auth-top');
       if (topBtn) {
         if (user) {
+          const disp = user.label || user.email;
           topBtn.classList.add('btn-cloud-on');
           topBtn.innerHTML = '<span class="cloud-dot"></span><span>云端</span>';
-          topBtn.title = `已登录：${user.email}`;
+          topBtn.title = `已登录：${disp}`;
         } else {
           topBtn.classList.remove('btn-cloud-on');
           topBtn.textContent = '登录';
@@ -3442,7 +3470,7 @@
       if (banner) {
         if (user) {
           banner.className = 'cloud-banner on';
-          banner.innerHTML = `<span class="cloud-banner-txt">☁ ${escapeHtml(user.email)}</span><span class="cloud-banner-acts"><button type="button" id="qh-sync-btn" class="btn btn-sm">同步</button><button type="button" id="qh-acct-btn" class="btn btn-sm">账号</button></span>`;
+          banner.innerHTML = `<span class="cloud-banner-txt">☁ ${escapeHtml(user.label || user.email)}</span><span class="cloud-banner-acts"><button type="button" id="qh-sync-btn" class="btn btn-sm">同步</button><button type="button" id="qh-acct-btn" class="btn btn-sm">账号</button></span>`;
           document.getElementById('qh-sync-btn').addEventListener('click', () => syncQimenWithCloud(true));
           document.getElementById('qh-acct-btn').addEventListener('click', () => openAuthModal('login'));
         } else {
@@ -3456,7 +3484,7 @@
       if (loggedOut && loggedIn) {
         loggedOut.classList.toggle('hidden', !!user);
         loggedIn.classList.toggle('hidden', !user);
-        if (user) document.getElementById('auth-user-email').textContent = `☁ ${user.email}`;
+        if (user) document.getElementById('auth-user-email').textContent = `☁ ${user.label || user.email}`;
       }
     }
     function setAuthMsg(elId, text, cls) {
@@ -3846,8 +3874,8 @@
       document.getElementById('btn-auth-submit').addEventListener('click', async () => {
         const email = document.getElementById('auth-email').value.trim();
         const password = document.getElementById('auth-password').value;
-        if (!email || !email.includes('@')) { setAuthMsg('auth-msg', '请输入有效的邮箱地址。', 'err'); return; }
-        if (!password || password.length < 6) { setAuthMsg('auth-msg', '密码至少需要 6 位。', 'err'); return; }
+        if (!email) { setAuthMsg('auth-msg', '请输入账号（数字、字母、中文或邮箱均可）。', 'err'); return; }
+        if (!password) { setAuthMsg('auth-msg', '请输入密码。', 'err'); return; }
         const btn = document.getElementById('btn-auth-submit');
         btn.disabled = true;
         setAuthMsg('auth-msg', authMode === 'login' ? '正在登录...' : '正在注册...', '');
