@@ -2788,7 +2788,6 @@
         return `中五宫不独立落八门八神。本局中宫地盘寄干【${c.centerStem}】寄坤2宫；天禽星与寄干【${c.centerStem}】随天芮星落【${PALACE_META[c.qinLandingPalace].fullName}】（依王凤麟/翁子奇法，中宫厚重能量随所落宫位同参）。`;
       }
       const gI = GOD_DICT[p.god], sI = STAR_DICT[p.star], dI = DOOR_DICT[p.door];
-      const hM = p.heavenStems[0].stem, eM = p.earthStems[0].stem, hidM = p.hiddenStems[0];
       let statusLead = '';
       if (!p.hasSiHai) {
         statusLead = '本宫无击刑、门迫、入墓与空亡，属于能量通透顺畅的干净宫位。';
@@ -2800,12 +2799,27 @@
         if (p.isVoid) issues.push(p.isHorse ? '空亡逢马星冲空（动则破虚变实）' : '空亡（信息转移，可切“转宫”查深层去向）');
         statusLead = `四害病灶：${issues.join('；')}。`;
       }
+      const qinDict = p.hasQin ? STAR_DICT['天禽'] : null;
+      const starHintBoth = p.hasQin && qinDict ? `【${p.star}】(${sI.short})＋同宫【天禽】(${qinDict.short})` : `【${p.star}】(${sI.short})`;
       const schoolHint = state.dictSchool === 'wang'
-        ? `【王凤麟直读】${p.god}(${gI.wang.split('（')[0]})＋${p.star}(${sI.wang.split('；')[0]})＋${p.door}(${dI.wang.split('，')[0]})。`
+        ? `【王凤麟直读】${p.god}(${gI.wang.split('（')[0]})＋${p.star}(${sI.wang.split('；')[0]})${qinDict ? `＋天禽(${qinDict.wang.split('；')[0]})` : ''}＋${p.door}(${dI.wang.split('，')[0]})。`
         : state.dictSchool === 'weng'
-          ? `【翁子奇直读】${p.god}(${gI.weng})＋${p.star}(${sI.weng})＋${p.door}(${dI.weng})。`
-          : `组合直读（三象成一事）：顶层【${p.god}】配【${p.star}${p.hasQin ? '(带天禽)' : ''}】，显${gI.short}与${sI.short}之象；人盘【${p.door}】表现为${p.isMenPo ? dI.po : dI.normal}。`;
-      return `${statusLead}${schoolHint}表象天盘【${p.heavenStems.map(x => x.stem).join('')}】主${STEM_DICT[hM].heaven}；底牌地盘【${p.earthStems.map(x => x.stem).join('')}】主${STEM_DICT[eM].earth}；暗处隐干【${p.hiddenStems.join('')}】透露：${hidM ? STEM_DICT[hidM].hidden : '暂无'}。${p.isHorse && !p.isVoid ? `外挂马星(${p.horseBranch})主提速变动、宜主动破局。` : ''}`;
+          ? `【翁子奇直读】${p.god}(${gI.weng})＋${p.star}(${sI.weng})${qinDict ? `＋天禽(${qinDict.weng})` : ''}＋${p.door}(${dI.weng})。`
+          : `组合直读（三象成一事）：顶层【${p.god}】配${starHintBoth}，显${gI.short}之象；人盘【${p.door}】表现为${p.isMenPo ? dI.po : dI.normal}。`;
+      const fmtStems = (arr, layerKey, labelMain, labelSub) => {
+        if (!arr || !arr.length) return '';
+        return arr.map((item, idx) => {
+          const st = typeof item === 'string' ? item : item.stem;
+          const dict = STEM_DICT[st];
+          if (!dict) return '';
+          const tag = arr.length > 1 ? (idx === 0 ? `${labelMain}(主)` : `${labelSub}(寄)`) : labelMain;
+          return `${tag}【${st}】${layerKey === 'hidden' ? '透露：' : '主'}${dict[layerKey]}`;
+        }).filter(Boolean).join('；');
+      };
+      const hTxt = fmtStems(p.heavenStems, 'heaven', '表象天盘', '同宫天盘');
+      const eTxt = fmtStems(p.earthStems, 'earth', '底牌地盘', '同宫地盘');
+      const hidTxt = p.hiddenStems.length ? fmtStems(p.hiddenStems, 'hidden', '暗处隐干', '同宫隐干') : '暂无隐干';
+      return `${statusLead}${schoolHint}${hTxt}；${eTxt}；${hidTxt}。${p.isHorse && !p.isVoid ? `外挂马星(${p.horseBranch})主提速变动、宜主动破局。` : ''}`;
     }
 
     /* =========================================================================
@@ -2995,38 +3009,70 @@
         </div>
       </div>`;
 
-      // 当前宫位完整符号象意列表（默认仅显示主要象意简述，点击单个卡片原地展开详细介绍）
+      // 当前宫位完整符号象意列表（同宫双星/双干全部拆分为独立卡片，默认显示主象意简述，点击展开详情）
       let allSymsHtml = '';
+      let activeSymKeys = ['bagua'];
       if (!p.isCenter) {
         const gI = GOD_DICT[p.god], sI = STAR_DICT[p.star], dI = DOOR_DICT[p.door];
-        const hM = p.heavenStems[0], eM = p.earthStems[0], hidM = p.hiddenStems[0];
         const items = [
           {
             key: 'god', role: '八神 · 心念磁场', name: `${p.god}（${gI.short}）`,
             brief: gI.brief || gI.normal, dict: gI, extraLbl: '病态参考', extraVal: gI.health, note: ''
           },
           {
-            key: 'star', role: '九星 · 先天趋势', name: `${p.star}${p.hasQin ? '(带天禽)' : ''}（${sI.short}）`,
+            key: 'star', role: '九星 · 先天趋势', name: `${p.star}（${sI.short}）`,
             brief: sI.brief || sI.normal, dict: sI, extraLbl: '疾病参考', extraVal: sI.health, note: ''
-          },
-          {
-            key: 'door', role: '八门 · 行动处境', name: `${p.door}${p.isMenPo ? ' [门迫]' : ''}（${dI.short}）`,
-            brief: p.isMenPo ? dI.po : (dI.brief || dI.normal), dict: dI, extraLbl: '常见职业', extraVal: dI.career, note: p.isMenPo ? dI.po : ''
-          },
-          {
-            key: 'hstem', role: '天盘干 · 明面表象', name: `${p.heavenStems.map(x => x.stem).join('')}（${STEM_DICT[hM.stem].short}）`,
-            brief: STEM_DICT[hM.stem].brief || STEM_DICT[hM.stem].heaven, dict: STEM_DICT[hM.stem], extraLbl: '人体/疾病', extraVal: STEM_DICT[hM.stem].health, note: `表象：${STEM_DICT[hM.stem].heaven}`
-          },
-          {
-            key: 'estem', role: '地盘干 · 根基底牌', name: `${p.earthStems.map(x => x.stem).join('')}（${STEM_DICT[eM.stem].short}）`,
-            brief: STEM_DICT[eM.stem].brief || STEM_DICT[eM.stem].earth, dict: STEM_DICT[eM.stem], extraLbl: '人体/疾病', extraVal: STEM_DICT[eM.stem].health, note: `根基：${STEM_DICT[eM.stem].earth}`
-          },
-          {
-            key: 'hidden', role: '隐干 · 暗处潜台词', name: `${p.hiddenStems.join('') || '无'}（${hidM ? STEM_DICT[hidM].short : '无'}）`,
-            brief: hidM ? (STEM_DICT[hidM].brief || STEM_DICT[hidM].hidden) : '无隐干', dict: hidM ? STEM_DICT[hidM] : null, extraLbl: '人体/疾病', extraVal: hidM ? STEM_DICT[hidM].health : '', note: hidM ? `潜台词：${STEM_DICT[hidM].hidden}` : ''
           }
         ];
-        const allExpanded = !!state.expandedSix.bagua && items.filter(it => it.dict).every(it => state.expandedSix[it.key]);
+        if (p.hasQin && STAR_DICT['天禽']) {
+          const qI = STAR_DICT['天禽'];
+          items.push({
+            key: 'star_qin', role: '九星(寄) · 中宫同参', name: `天禽（${qI.short}）`,
+            brief: qI.brief || qI.normal, dict: qI, extraLbl: '疾病参考', extraVal: qI.health, note: '提示：天禽随天芮飞临本宫，两星象意同参。'
+          });
+        }
+        items.push({
+          key: 'door', role: '八门 · 行动处境', name: `${p.door}${p.isMenPo ? ' [门迫]' : ''}（${dI.short}）`,
+          brief: p.isMenPo ? dI.po : (dI.brief || dI.normal), dict: dI, extraLbl: '常见职业', extraVal: dI.career, note: p.isMenPo ? dI.po : ''
+        });
+        // 天盘干（单干/双干分别独立卡片）
+        p.heavenStems.forEach((hObj, idx) => {
+          const st = hObj.stem, d = STEM_DICT[st];
+          if (!d) return;
+          const roleLbl = p.heavenStems.length > 1
+            ? (idx === 0 ? '天盘干(主) · 明面表象' : '天盘干(寄) · 同宫辅象')
+            : '天盘干 · 明面表象';
+          items.push({
+            key: `hstem_${idx}`, role: roleLbl, name: `${st}（${d.short}）`,
+            brief: d.brief || d.heaven, dict: d, extraLbl: '人体/疾病', extraVal: d.health, note: `表象：${d.heaven}`
+          });
+        });
+        // 地盘干（单干/双干分别独立卡片）
+        p.earthStems.forEach((eObj, idx) => {
+          const st = eObj.stem, d = STEM_DICT[st];
+          if (!d) return;
+          const roleLbl = p.earthStems.length > 1
+            ? (idx === 0 ? '地盘干(主) · 根基底牌' : '地盘干(寄) · 同宫辅象')
+            : '地盘干 · 根基底牌';
+          items.push({
+            key: `estem_${idx}`, role: roleLbl, name: `${st}（${d.short}）`,
+            brief: d.brief || d.earth, dict: d, extraLbl: '人体/疾病', extraVal: d.health, note: `根基：${d.earth}`
+          });
+        });
+        // 隐干（单干/双干分别独立卡片）
+        p.hiddenStems.forEach((st, idx) => {
+          const d = STEM_DICT[st];
+          if (!d) return;
+          const roleLbl = p.hiddenStems.length > 1
+            ? (idx === 0 ? '隐干(主) · 暗处潜台词' : '隐干(寄) · 同宫暗象')
+            : '隐干 · 暗处潜台词';
+          items.push({
+            key: `hidden_${idx}`, role: roleLbl, name: `${st}（${d.short}）`,
+            brief: d.brief || d.hidden, dict: d, extraLbl: '人体/疾病', extraVal: d.health, note: `潜台词：${d.hidden}`
+          });
+        });
+        activeSymKeys = ['bagua', ...items.filter(it => it.dict).map(it => it.key)];
+        const allExpanded = activeSymKeys.every(k => !!state.expandedSix[k]);
         allSymsHtml = `<div class="sec-box">
           <div class="school-bar">
             <span class="sec-title">当前宫位全部象意（点单项展开）</span>
@@ -3125,9 +3171,8 @@
       const togAllBtn = document.getElementById('btn-toggle-all-syms');
       if (togAllBtn) {
         togAllBtn.addEventListener('click', () => {
-          const keys = ['bagua', 'god', 'star', 'door', 'hstem', 'estem', 'hidden'];
-          const anyClosed = keys.some(k => !state.expandedSix[k]);
-          keys.forEach(k => { state.expandedSix[k] = anyClosed; });
+          const anyClosed = activeSymKeys.some(k => !state.expandedSix[k]);
+          activeSymKeys.forEach(k => { state.expandedSix[k] = anyClosed; });
           renderDetail();
         });
       }
