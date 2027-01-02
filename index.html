@@ -3035,40 +3035,52 @@
           key: 'door', role: '八门 · 行动处境', name: `${p.door}${p.isMenPo ? ' [门迫]' : ''}（${dI.short}）`,
           brief: p.isMenPo ? dI.po : (dI.brief || dI.normal), dict: dI, extraLbl: '常见职业', extraVal: dI.career, note: p.isMenPo ? dI.po : ''
         });
-        // 天盘干（单干/双干分别独立卡片）
-        p.heavenStems.forEach((hObj, idx) => {
-          const st = hObj.stem, d = STEM_DICT[st];
-          if (!d) return;
-          const roleLbl = p.heavenStems.length > 1
-            ? (idx === 0 ? '天盘干(主) · 明面表象' : '天盘干(寄) · 同宫辅象')
-            : '天盘干 · 明面表象';
-          items.push({
-            key: `hstem_${idx}`, role: roleLbl, name: `${st}（${d.short}）`,
-            brief: d.brief || d.heaven, dict: d, extraLbl: '人体/疾病', extraVal: d.health, note: `表象：${d.heaven}`
-          });
-        });
-        // 地盘干（单干/双干分别独立卡片）
-        p.earthStems.forEach((eObj, idx) => {
-          const st = eObj.stem, d = STEM_DICT[st];
-          if (!d) return;
-          const roleLbl = p.earthStems.length > 1
-            ? (idx === 0 ? '地盘干(主) · 根基底牌' : '地盘干(寄) · 同宫辅象')
-            : '地盘干 · 根基底牌';
-          items.push({
-            key: `estem_${idx}`, role: roleLbl, name: `${st}（${d.short}）`,
-            brief: d.brief || d.earth, dict: d, extraLbl: '人体/疾病', extraVal: d.health, note: `根基：${d.earth}`
-          });
-        });
-        // 隐干（单干/双干分别独立卡片）
-        p.hiddenStems.forEach((st, idx) => {
+        // 三层天干按唯一天干合并去重：同一天干跨天盘/地盘/隐干只显示一张卡片，标签汇总所处层级
+        const stemMap = new Map();
+        const addStemEntry = (st, roleTag, briefTxt, noteTxt) => {
           const d = STEM_DICT[st];
           if (!d) return;
-          const roleLbl = p.hiddenStems.length > 1
-            ? (idx === 0 ? '隐干(主) · 暗处潜台词' : '隐干(寄) · 同宫暗象')
-            : '隐干 · 暗处潜台词';
+          if (!stemMap.has(st)) {
+            stemMap.set(st, {
+              key: `stem_${st}`,
+              stem: st,
+              roles: [],
+              brief: d.brief || briefTxt,
+              dict: d,
+              extraLbl: '人体/疾病',
+              extraVal: d.health,
+              notes: []
+            });
+          }
+          const entry = stemMap.get(st);
+          entry.roles.push(roleTag);
+          entry.notes.push(noteTxt);
+        };
+        p.heavenStems.forEach((hObj, idx) => {
+          const roleTag = p.heavenStems.length > 1 ? (idx === 0 ? '天盘(主)' : '天盘(寄)') : '天盘';
+          const d = STEM_DICT[hObj.stem];
+          if (d) addStemEntry(hObj.stem, roleTag, d.heaven, `表象：${d.heaven}`);
+        });
+        p.earthStems.forEach((eObj, idx) => {
+          const roleTag = p.earthStems.length > 1 ? (idx === 0 ? '地盘(主)' : '地盘(寄)') : '地盘';
+          const d = STEM_DICT[eObj.stem];
+          if (d) addStemEntry(eObj.stem, roleTag, d.earth, `根基：${d.earth}`);
+        });
+        p.hiddenStems.forEach((st, idx) => {
+          const roleTag = p.hiddenStems.length > 1 ? (idx === 0 ? '隐干(主)' : '隐干(寄)') : '隐干';
+          const d = STEM_DICT[st];
+          if (d) addStemEntry(st, roleTag, d.hidden, `潜台词：${d.hidden}`);
+        });
+        stemMap.forEach(entry => {
           items.push({
-            key: `hidden_${idx}`, role: roleLbl, name: `${st}（${d.short}）`,
-            brief: d.brief || d.hidden, dict: d, extraLbl: '人体/疾病', extraVal: d.health, note: `潜台词：${d.hidden}`
+            key: entry.key,
+            role: entry.roles.join(' · '),
+            name: `${entry.stem}（${entry.dict.short}）`,
+            brief: entry.brief,
+            dict: entry.dict,
+            extraLbl: entry.extraLbl,
+            extraVal: entry.extraVal,
+            note: entry.notes.join('\n')
           });
         });
         activeSymKeys = ['bagua', ...items.filter(it => it.dict).map(it => it.key)];
@@ -3084,7 +3096,7 @@
             const wLine = (sch === 'both' || sch === 'wang') ? `<div class="fsc-line"><span class="tw">【王凤麟】</span>${it.dict.wang}</div>` : '';
             const zLine = (sch === 'both' || sch === 'weng') ? `<div class="fsc-line"><span class="tz">【翁子奇】</span>${it.dict.weng}</div>` : '';
             const bLine = it.dict.bazi ? `<div class="fsc-line"><span class="tb">【八字】</span>${it.dict.bazi}</div>` : '';
-            const nLine = it.note ? `<div class="fsc-line" style="color:#fcd34d;">${it.note}</div>` : '';
+            const nLine = it.note ? it.note.split('\n').map(line => `<div class="fsc-line" style="color:#fcd34d;">${line}</div>`).join('') : '';
             const briefTxt = sch === 'weng' ? it.dict.weng : (sch === 'wang' ? it.dict.wang : it.brief);
             return `<div class="full-sym-card${exp ? ' expanded' : ''}" data-sixkey="${it.key}">
               <div class="fsc-head">
